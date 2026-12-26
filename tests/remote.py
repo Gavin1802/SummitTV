@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 errors, requests = [], []
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
-    for file in ["prototype/index.html", "build/SummitTV-0.2.0.html"]:
+    for file in ["prototype/index.html", "build/SummitTV-0.2.1.html"]:
         page = browser.new_page(viewport={"width":1280,"height":800},offline=True)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("request",lambda r:requests.append(r.url) if r.url.startswith("http") else None)
@@ -22,6 +22,7 @@ with sync_playwright() as playwright:
             assert loc.count()==1 and loc.get_attribute("aria-label")==name, (name,loc.all_inner_texts())
             assert loc.evaluate("b=>document.activeElement===b")
         active("Netflix")
+        assert page.locator("#screen").get_attribute("data-scene")=="16"
         assert page.locator('#weather').is_hidden()
         assert not page.locator('#feature.show').count()
         press("ArrowLeft")
@@ -60,7 +61,7 @@ with sync_playwright() as playwright:
         active("Netflix")
         assert page.locator("#shade").is_hidden()
         press("n")
-        page.wait_for_selector('#screen[data-scene="1"]')
+        page.wait_for_selector('#screen[data-scene="17"]')
         for w,h in [(960,600),(1280,720),(1920,1080),(3840,2160)]:
             page.set_viewport_size({"width":w,"height":h})
             assert page.evaluate("""() => {
@@ -73,6 +74,12 @@ with sync_playwright() as playwright:
         assert not requests, requests
         page.set_viewport_size({"width":1280,"height":800})
         page.click("#edit")
+        assert page.input_value("#collection")=="night" and page.input_value("#scene")=="16"
+        page.select_option("#collection","all")
+        assert page.locator("#scene option").count()==28
+        page.select_option("#collection","sky")
+        assert page.locator("#scene option").count()==5
+        page.select_option("#scene","24")
         page.select_option("#mode","demo")
         page.select_option("#delay","15")
         with page.expect_download() as export:
@@ -81,8 +88,14 @@ with sync_playwright() as playwright:
             dest=Path(d)/'profile.json'
             export.value.save_as(dest)
             cfg=json.loads(dest.read_text())
+            assert cfg["collection"]=="sky" and cfg["scene"]==24
             assert cfg["delay"]==15 and cfg["place"] is None and cfg["unit"]=="F"
         page.click("#apply")
+        page.wait_for_selector('#screen[data-scene="24"]')
+        page.reload()
+        page.wait_for_selector('#screen[data-scene="24"]')
+        press("n")
+        page.wait_for_selector('#screen[data-scene="26"]')
         assert page.locator("#temp").inner_text()=="34°F"
         assert not requests
         page.route("https://geocoding-api.open-meteo.com/**", lambda route:route.fulfill(
@@ -97,6 +110,14 @@ with sync_playwright() as playwright:
         page.click("#apply")
         page.wait_for_function("document.getElementById('temp').textContent==='47°F'")
         assert len(requests)==2 and 'fahrenheit' in requests[-1]
+        page.evaluate("""() => {
+            const old={...defaults,scene:0};
+            delete old.collection;
+            localStorage.setItem(storageKey,JSON.stringify(old));
+        }""")
+        page.reload()
+        page.wait_for_selector('#screen[data-scene="0"]')
+        assert page.evaluate("prefs.collection")=="all"
         requests.clear()
         page.close()
         print(file,"passed",flush=True)

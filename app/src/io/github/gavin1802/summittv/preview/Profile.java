@@ -5,6 +5,7 @@ import org.json.JSONObject;
 
 /** Only the fields below are interpreted. No remote URLs, package names or commands. */
 final class Profile {
+    final Album album;
     final int scene, interval, delay, duration;
     final boolean drift, sound;
     final String mode, unit;
@@ -13,7 +14,10 @@ final class Profile {
 
     Profile(JSONObject o) throws JSONException {
         if (o.optInt("version",2)!=2) throw new JSONException("Unsupported version");
-        scene=choice(o,"scene",0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
+        album=Album.find(o.has("collection")?o.getString("collection"):(o.has("scene")?"all":"night"));
+        if (album==null) throw new JSONException("Unknown collection");
+        scene=o.has("scene")?o.getInt("scene"):album.first();
+        if (album.indexOf(scene)<0) throw new JSONException("Scene outside collection");
         interval=choice(o,"interval",60,0,30,60,300,900);
         delay=choice(o,"delay",60,0,15,60,120,300);
         duration=choice(o,"duration",2000,0,1000,2000,3000);
@@ -38,7 +42,7 @@ final class Profile {
     }
 
     String description() {
-        return "Opening scene " + (scene+1) + " of 16\nSpotlight " + duration/1000 + " s   ·   Idle "
+        return album.title + "   ·   " + Albums.TITLES[scene] + "\nSpotlight " + duration/1000 + " s   ·   Idle "
             + (delay==0?"off":delay+" s") + "\nRotate " + (interval==0?"manually":"every "+interval+" s")
             + "   ·   Motion " + (drift?"on":"off") + "\nSounds " + (sound?"on":"off") + "\nWeather "
             + ("live".equals(mode)?city+" (°"+unit+")\nApproximate coordinates "+lat+", "+lon+

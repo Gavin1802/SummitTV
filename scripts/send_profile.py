@@ -7,20 +7,25 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from catalog import COLLECTIONS, SCENES
 
 ACTIVITY = "io.github.gavin1802.summittv.preview/.Home"
-FIELDS = {"version":[2], "scene":range(16), "interval":[0,30,60,300,900],
+FIELDS = {"version":[2], "scene":range(len(SCENES)), "interval":[0,30,60,300,900],
           "delay":[0,15,60,120,300], "duration":[0,1000,2000,3000]}
 
 def encode(raw):
     if len(raw)>4096:
         raise ValueError("Profile too large")
     p=json.loads(raw)
-    if not isinstance(p,dict) or set(p)!=set(FIELDS)|{"drift","sound","mode","unit","place"}:
+    if not isinstance(p,dict) or set(p)-{"collection"}!=set(FIELDS)|{"drift","sound","mode","unit","place"}:
         raise ValueError("Export a fresh profile from Customize")
     for name,values in FIELDS.items():
         if type(p[name]) is not int or p[name] not in values:
             raise ValueError("Invalid "+name)
+    collection=p.get("collection","all")
+    if (not isinstance(collection,str) or collection not in COLLECTIONS
+            or p["scene"] not in COLLECTIONS[collection]["order"]):
+        raise ValueError("Invalid photo collection or opening scene")
     if p["unit"] not in ["F","C"] or p["mode"] not in ["off","demo","live"]:
         raise ValueError("Invalid weather format")
     if any(type(p[k]) is not bool for k in ["drift","sound"]):

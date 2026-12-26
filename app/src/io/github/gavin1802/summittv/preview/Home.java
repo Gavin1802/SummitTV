@@ -362,18 +362,42 @@ public final class Home extends Activity {
     }
 
     private void options(){
-        String[] actions={"Next scene","Idle view","Appearance and weather","TV settings","Reset appearance"};
+        String[] actions={"Next scene","Idle view","Photo collection","Appearance and weather","TV settings","Reset appearance"};
         AlertDialog options=new AlertDialog.Builder(this).setTitle("Settings").setItems(actions,(d,i)->{
             if(i==0)scenery.advance();
             else if(i==1)idleRequested=true;
-            else if(i==2)new AlertDialog.Builder(this).setTitle("Appearance and weather")
+            else if(i==2)chooseCollection();
+            else if(i==3)new AlertDialog.Builder(this).setTitle("Appearance and weather")
                 .setMessage(profile.description()+"\n\nUse Customize on the computer to export a new profile. Weather data by Open-Meteo (CC BY 4.0).")
                 .setPositiveButton("OK",null).show();
-            else if(i==3)open(new Intent(Settings.ACTION_SETTINGS),"Use the TV settings button.");
+            else if(i==4)open(new Intent(Settings.ACTION_SETTINGS),"Use the TV settings button.");
             else new AlertDialog.Builder(this).setMessage("Restore the default photo, timing and sound, and remove weather?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Reset",(dlg,which)->apply("{}")).show();
         }).create();
         options.show();
+    }
+    private void chooseCollection() {
+        String[] labels=new String[Albums.ALL.length];
+        int current=0;
+        for (int i=0; i<labels.length; i++) {
+            Album a=Albums.ALL[i];
+            labels[i]=a.title+"   ·   "+a.size();
+            if (profile.album==a) current=i;
+        }
+        new AlertDialog.Builder(this).setTitle("Photo collection")
+            .setSingleChoiceItems(labels,current,(dialog,i)->{
+                dialog.dismiss();
+                Album selected=Albums.ALL[i];
+                if (selected==profile.album) return;
+                try {
+                    JSONObject prefs=new JSONObject(bindings.getString("profile","{}"));
+                    prefs.put("collection",selected.id);
+                    prefs.put("scene",selected.first());
+                    apply(prefs.toString());
+                } catch (JSONException bad) {
+                    message("Could not switch collections. Check your saved appearance.");
+                }
+            }).setNegativeButton("Cancel",null).show();
     }
     private boolean idleRequested;
     private void apply(String json) {

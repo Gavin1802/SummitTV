@@ -29,11 +29,18 @@ with sync_playwright() as p:
     page.clock.fast_forward(1)
     assert page.evaluate('sleeping')
     page.clock.fast_forward(30000)
-    assert page.evaluate('scene')==1
+    assert page.evaluate('scene')==17
     page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))")
     assert not page.evaluate('sleeping || stack.length>0')
-    for i in range(16):
-        page.evaluate('i=>photo(i)',i)
-        assert page.evaluate("document.querySelector('#land img.shown').naturalWidth")==1920
-    print('Focus hold, timer reset, idle, rotation, first-key suppression and all 16 images passed.')
+    count=page.evaluate("scenes.length")
+    for key,album in page.evaluate("collections").items():
+        order=album["order"]
+        page.evaluate("key=>{prefs.collection=key;scene=collections[key].order.at(-1)}",key)
+        for i in order+[order[0]]:
+            page.evaluate("nextScene()")
+            assert page.evaluate("""i => {
+                const img=document.querySelector('#land img.shown');
+                return String(i)===screenView.dataset.scene && img.naturalWidth===1920 && img.naturalHeight===1080;
+            }""",i), (key,i)
+    print(f'Timing, idle, wake key, collection wrap and all {count} images passed.')
     b.close()

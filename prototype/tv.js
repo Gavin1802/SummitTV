@@ -15,19 +15,28 @@ const icons=[
   '<path d="M10 2H14L15 5L18 6L21 6L23 10L20 12L20 14L22 17L19 20L16 19L14 20L13 22L9 22L8 19L5 18L3 18L1 14L4 12L4 10L2 7L5 4L8 5Z"/><circle cx="12" cy="12" r="3.5"/>'
 ];
 const tools=['All apps','Inputs','Settings'];
-const defaults={version:2,scene:0,interval:60,delay:60,duration:2000,drift:true,sound:true,mode:'off',unit:'F',place:null};
+const defaults={version:2,collection:'night',scene:collections.night.order[0],interval:60,delay:60,duration:2000,drift:true,sound:true,mode:'off',unit:'F',place:null};
 const storageKey='summittv-02';
 const editor=$('#editor');
 let prefs={...defaults};
-try { const s=JSON.parse(localStorage.getItem(storageKey)); if(s?.version===2)prefs={...defaults,...s} } catch{}
+try {
+  const s=JSON.parse(localStorage.getItem(storageKey));
+  // Existing profiles chose an opening photo from the full library.
+  if(s?.version===2&&collections[s.collection??'all']?.order?.includes(s.scene))
+    prefs={...defaults,...s,collection:s.collection??'all'};
+} catch{}
 let pos=0,last=0,stack=[],sleeping=false,scene=prefs.scene,layer=-1,sequence=0;
 let spotTimer, idleTimer, photoTimer, clearPhoto, audioCtx;
 const wrap=(n,m)=>(n+m)%m;
 const images=Array.from(document.querySelectorAll('#land img'));
+function nextScene(){
+  const order=collections[prefs.collection].order;
+  return photo(order[(order.indexOf(scene)+1)%order.length]);
+}
 function cycle(){
   clearTimeout(photoTimer);
   if(prefs.interval&&!document.hidden&&!editor.open)
-    photoTimer=setTimeout(()=>photo(scene+1),1000*(sleeping?Math.min(30,prefs.interval):prefs.interval));
+    photoTimer=setTimeout(nextScene,1000*(sleeping?Math.min(30,prefs.interval):prefs.interval));
 }
 async function photo(i){
   const generation=++sequence;
@@ -149,7 +158,7 @@ function openTarget(name,input){
 }
 function menu(i){
   if(i===2)dialog('Settings','Adjust the preview or try the idle display.',[
-    ['Customize home',openEditor],['Next scene',()=>{back();photo(scene+1)}],
+    ['Customize home',openEditor],['Next scene',()=>{back();nextScene()}],
     ['Idle view',()=>{back();enterIdle()}],
     ['TV settings',()=>dialog('TV settings','Picture, sound and network controls stay on the television.',[['Back',back]])],
     ['Back',back]]);
@@ -188,7 +197,7 @@ document.addEventListener('keydown',e=>{
   if(arrows[key])move(...arrows[key]);
   else if(['Escape','Backspace'].includes(key))back();
   else if(['i','I'].includes(key)&&!e.repeat)enterIdle();
-  else if(['n','N'].includes(key)&&!e.repeat){dismissSpot();photo(scene+1)}
+  else if(['n','N'].includes(key)&&!e.repeat){dismissSpot();nextScene()}
   else if(['Enter',' '].includes(key)){
     if(!e.repeat)(document.activeElement.closest('footer')?document.activeElement:$('button.active')).click();
   }else return;
@@ -200,7 +209,7 @@ document.addEventListener('visibilitychange',()=>{
   resetIdle();cycle();
   if(!document.hidden)refreshWeather();
 });
-$('#next').onclick=()=>{wake();dismissSpot();photo(scene+1);paint();resetIdle()};
+$('#next').onclick=()=>{wake();dismissSpot();nextScene();paint();resetIdle()};
 $('#idle').onclick=()=>{if(!wake()){stack=[];show();enterIdle()}};
 $('#full').onclick=async()=>{
   try{await screenView.requestFullscreen()}catch{$('#full').textContent='Use F11'}
@@ -258,8 +267,16 @@ async function refreshWeather(force=false){
   }catch{if(id===weatherID)$('#weather').hidden=true}
 }
 let places=[],lookupID=0;
-scenes.forEach(([key,title,by,url,license],index)=>{
-  $('#scene').add(new Option(title,index));
+for(const [id,{title,order}] of Object.entries(collections))
+  $('#collection').add(new Option(title+' · '+order.length,id));
+function listScenes(){
+  const select=$('#scene');
+  select.replaceChildren();
+  for(const index of collections[$('#collection').value].order)
+    select.add(new Option(scenes[index][1],index));
+}
+$('#collection').onchange=listScenes;
+scenes.forEach(([,title,by,url,license])=>{
   const row=document.createElement('p'),a=document.createElement('a');
   a.href=url;a.target='_blank';a.rel='noreferrer';a.textContent=title;
   row.append(a,' · '+by+' · '+license);$('#sources').append(row);
@@ -284,6 +301,8 @@ $('#city').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#find').click
 $('#mode').onchange=()=>{$('#weatherForm').hidden=$('#mode').value!=='live'};
 function openEditor(){
   wake();dismissSpot();clearTimeout(idleTimer);clearTimeout(photoTimer);
+  $('#collection').value=prefs.collection;
+  listScenes();
   for(const k of ['scene','interval','duration','delay','unit','mode'])$('#'+k).value=prefs[k];
   for(const k of ['drift','sound'])$('#'+k).checked=prefs[k];
   places=prefs.place?[prefs.place]:[];
@@ -300,6 +319,7 @@ $('#close').onclick=()=>editor.close();
 editor.onclose=()=>{++lookupID;document.body.append(editor);stack=[];show();cycle()};
 function settings(){
   const p={...defaults};
+  p.collection=$('#collection').value;
   for(const k of ['scene','interval','duration','delay'])p[k]=Number($('#'+k).value);
   for(const k of ['drift','sound'])p[k]=$('#'+k).checked;
   p.unit=$('#unit').value;p.mode=$('#mode').value;

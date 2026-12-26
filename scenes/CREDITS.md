@@ -1,6 +1,6 @@
 # Scene photography
 
-The bundled WebP files are 1920 × 1080 display crops. Files marked CC0 are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the [Burst Creative Commons license](https://www.shopify.com/stock-photos/licenses/creative-commons) for the Shopify photographs. The US Fish and Wildlife Service photograph is public domain.
+The bundled WebP files are 1920 × 1080 display crops. Files marked CC0 are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the [Burst Creative Commons license](https://www.shopify.com/stock-photos/licenses/creative-commons) for the Shopify photographs. Photographs credited to the US Fish and Wildlife Service or the National Park Service (NPS) are public domain in the US.
 
 | Asset | Subject and original | Credit | Terms |
 | --- | --- | --- | --- |
@@ -20,3 +20,15 @@ The bundled WebP files are 1920 × 1080 display crops. Files marked CC0 are dedi
 | mtn9.webp | [Teton range](https://commons.wikimedia.org/wiki/File:Road_toward_the_Teton_Range_in_the_morning%2C_Grand_Teton_National_Park.jpg) | Z3lvs | CC0 |
 | cityB4.webp | [New York rooftops](https://www.shopify.com/stock-photos/photos/new-york-skyscrapers-at-dusk) | Mitul Shah | CC0 |
 | mtn1.webp | [Grand Teton](https://commons.wikimedia.org/wiki/File:Grand_Teton_National_Park_Mountains.jpg) | The People’s Internet | CC0 |
+| marina-bay.webp | [Marina Bay at night](https://commons.wikimedia.org/wiki/File:2017-01-02_Singapore_Marina_Bay_at_Night.jpg) | sbmeaper1 | CC0 |
+| milky-way.webp | [Milky Way at dusk](https://commons.wikimedia.org/wiki/File:Milky_Way_and_starry_night_sky_%2826972689115%29.jpg) | Jacob W. Frank, NPS | Public domain |
+| silhouette.webp | [Hills in silhouette](https://commons.wikimedia.org/wiki/File:Mountain_Silhouette.JPG) | Velatrix | CC0 |
+| tokyo.webp | [Tokyo neon](https://www.shopify.com/stock-photos/photos/tokyo-at-night) | Brodie | CC0 |
+| rocky-stars.webp | [Rocky Mountain stars](https://commons.wikimedia.org/wiki/File:Milky_Way_Over_Rocky_Mountain_National_Park_%2826367177284%29.jpg) | Jeremy M. White, NPS | Public domain |
+| golden-gate.webp | [Golden Gate lights](https://www.shopify.com/stock-photos/photos/city-goldengatebridge-sanfrancisco) | Andrew Gosine | CC0 |
+| amber.webp | [Amber ridges](https://commons.wikimedia.org/wiki/File:Mountains-sunset-clouds-silhouette_%2823958528099%29.jpg) | Pixel.la | CC0 |
+| victoria.webp | [Victoria Harbour](https://commons.wikimedia.org/wiki/File:Hong_Kong_Victoria_Harbour_03.jpg) | Wilfredor | CC0 |
+| red-moon.webp | [Red moon](https://www.shopify.com/stock-photos/photos/red-moon-and-stars) | Brodie | CC0 |
+| toronto.webp | [Toronto reflections](https://www.shopify.com/stock-photos/photos/city-lights-night-toronto) | Andrew Gosine | CC0 |
+| joshua-tree.webp | [Joshua Tree at night](https://commons.wikimedia.org/wiki/File:Stars_and_Milky_Way_above_a_Joshua_tree_%2853433928626%29.jpg) | Joshua Tree National Park, NPS | Public domain |
+| arches.webp | [Stars over Arches](https://commons.wikimedia.org/wiki/File:Milky_Way_over_the_Garden_of_Eden_%28d3702c4c-1dd8-b71b-0b40-a2c1c60fb98c%29.jpg) | Chris Wonderly, NPS | Public domain |

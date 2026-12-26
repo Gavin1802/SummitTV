@@ -16,7 +16,9 @@ If CEC and ordinary input detection both appear to trigger wake, isolate them wi
 
 ## iPhone test order
 
-1. The [Hisense U65 Pro specification for the Costco model](https://gdx-assets.costco.com/adobe/assets/urn%3Aaaid%3Aaem%3Acbdc0497-c6c6-40d7-bcee-0f654582f9f5/original/as/4201017794-Specifications.pdf) lists Apple HomeKit and AirPlay. On the TV look for Apple AirPlay and HomeKit. Use its setup code locally with Home → Add Accessory. Assign a room. Keep pairing codes private.
+Start with the TV and an iPhone on the same local network. Try local controls before considering any extra hardware. Apple describes [home hubs](https://support.apple.com/en-us/102557) for remote access away from home, sharing and automations. Confirm the TV menus and firmware first. The Costco U65 Pro series PDF lists the 75-inch variant as 75U6SF-Pro, so verify the exact retail model on the panel.
+
+1. The [Costco U65 Pro series specification](https://gdx-assets.costco.com/adobe/assets/urn%3Aaaid%3Aaem%3Acbdc0497-c6c6-40d7-bcee-0f654582f9f5/original/as/4201017794-Specifications.pdf) lists Apple HomeKit and AirPlay. On the TV look for Apple AirPlay and HomeKit. Use its setup code locally with Home → Add Accessory. Assign a room. Keep pairing codes private.
 2. Use the same Wi-Fi network and try [Apple TV Remote in Control Center](https://support.apple.com/en-us/108778). Check navigation, selection, Back and volume separately. Accessory support on paper cannot establish which buttons or standby modes this firmware exposes.
 3. Try the [Amazon Fire TV app](https://www.amazon.com/gp/help/customer/display.html?nodeId=GGKS6F6YNYGHK6YG) as a second route for navigation and text entry. Test Apple Home and the Fire TV app separately after prolonged sleep.
 4. If Apple Home reliably offers power or input actions, try a Siri scene. A future companion editor could configure SummitTV over the local network while the TV is awake. Never use a permanently open debugging port for a remote.

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.1-preview · 2026-12-26
+
+- Made Nightfall the default for fresh installs. Added 12 photographs for a total of 28. Kept the existing tile dimensions and the two-second Spotlight.
+- Added five photo collections to browser Customize and Android Settings. Older settings keep their chosen opening scene. New profiles include the collection.
+- Checked offline browser navigation, idle timing, collection wraparound and photo decoding. Ran host tests for the Java shelf and collections, tested profile exports, and verified the APK signature, manifest and matching image assets. Android execution, power and HDMI behavior await device tests.
+- Updated the Windows emulator walkthrough and iPhone test plan.
+
 ## 0.2.0-preview · 2026-12-26
 
 - Combined Alpine and Spotlight. The unbranded shelf wraps between the first and last favorites. Focus changes reset a two-second timer.

@@ -15,7 +15,9 @@ The native Java launcher is MIT-licensed. Catalog.java adapts app and HDMI disco
 
 ## Photo and settings update · 0.2
 
-The device and browser share a fixed photo order and profile schema. Bitmap decoding runs on a worker. The device keeps the foreground image and, during a transition, a second image. Leaving home stops idle animation and pending transitions. Each new focus cancels the prior fade. The browser editor exports plain JSON and Android validates the selected options before showing the approval dialog. This design needs no listening port. The weather client uses a fixed HTTPS endpoint and is off until a live profile is accepted. The network permission is the only manifest permission in this preview. See [Windows setup](windows.md) and [power behavior](wake.md).
+[The photo catalog](../prototype/scenes.js) defines stable, zero-based scene IDs and ordered collections. Append new photos to preserve profile compatibility. The build validates membership and generates Albums.java from the same source that the desktop editor and profile sender read. Schema 2 adds an optional collection identifier. An older profile containing a scene defaults to the full library. A fresh install opens Nightfall. Manual changes, timed changes and idle rotation share the same order.
+
+The selection changes only which local file is read next. Bitmap decoding runs on a worker. The device keeps the foreground image and, during a transition, a second image. Leaving home stops idle animation and pending transitions. Each new focus cancels the prior fade. The browser editor exports plain JSON and Android validates the selected options before showing the approval dialog. This design needs no listening port. The weather client uses a fixed HTTPS endpoint and is off until a live profile is accepted. The network permission is the only manifest permission in this preview. See [Windows setup](windows.md) and [power behavior](wake.md).
 
 ## Decision 2 • Keep Home integration separate
 

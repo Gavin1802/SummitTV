@@ -106,7 +106,7 @@ final class Scenery extends FrameLayout {
         hero.animate().alpha(0).setDuration(350).start();
     }
     void advance(){
-        scene=(scene+1)%16;
+        scene=profile.album.next(scene);
         if(running){load();schedule();}else release();
     }
     private void schedule(){
