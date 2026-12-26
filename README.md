@@ -1,21 +1,28 @@
 # SummitTV
 
-An offline, remote-first home screen for Hisense Fire TVs. One row puts four streaming apps next to two HDMI shortcuts. Move left from Netflix to reach Gaming PC in one press.
+An offline-capable, remote-first home screen for Hisense Fire TVs. One row puts four streaming apps next to two HDMI shortcuts. Move left from Netflix to reach Gaming PC in one press.
 
-**0.1.0-preview** runs as a regular Android TV app. Amazon Home, startup, accessibility, DNS, package states and system updates remain under the TV's control. Hardware validation is pending.
+**0.2.0-preview** runs as an ordinary Android TV app. Remote Home, startup, accessibility services and device power behavior stay under the TV's control. Real Fire OS, HDMI and standby testing is pending.
 
-## Try the designs
+## Try it on your computer
 
-Open [prototype/index.html](prototype/index.html) locally after cloning. For a standalone file, run `python scripts/preview.py` and open `build/SummitTV-Preview.html`. No server, account, or network connection is required.
+Open [prototype/index.html](prototype/index.html) after cloning, or run `python scripts/preview.py` and open `build/SummitTV-0.2.0.html`. No server, login or Android Studio is needed. The browser simulates launching apps and switching HDMI. The APK discovers real apps and uses their wide banners when available. If a banner is missing it shows a title on a colored tile.
 
-| Key | Action |
+| Control | Result |
 | --- | --- |
-| 1 / 2 / 3 | Alpine landscape, compact Grid or adaptive Spotlight |
-| Left / Right | Move through favorites with wraparound |
-| Down / Up | Reach the shortcuts and return to the shelf |
-| Enter / Escape | Select or go back |
+| Left / Right | Wrap across the favorites. Each change starts a fresh two-second spotlight followed by a 350 ms fade. |
+| Down / Up | Reach the shortcut row or return to the previous favorite. |
+| Enter / Escape | Select or return. The first navigation key after idle restores the shelf without activation. |
+| N / I | In the browser, advance to the next photo or preview idle mode. |
+| Customize | In the browser, choose the opening photo, timing, motion, sounds and optional weather. Export a profile for Android. |
 
-The browser simulates apps, settings and input handoff. Alpine is the lead design. The Android build uses simpler artwork and text tiles while the interaction model is under review.
+The [16 photographs](scenes/CREDITS.md) are packaged locally. The default scene and idle intervals are 60 seconds. Idle view advances every 30 seconds or sooner if configured. It uses a slow zoom and fades, leaves system sleep enabled and stops when the launcher loses focus. Set motion off to keep the camera still. No video decoder is needed.
+
+### Settings and privacy
+
+The [Windows walkthrough](docs/windows.md) covers the browser, Android TV emulator and one-time profile transfer. Preview settings remain local. Android asks for confirmation before applying a sent profile. ADB is only needed during setup and testing. See the [iPhone and HDMI wake test plan](docs/wake.md).
+
+Internet access is declared only for optional weather. Off is the default. Live mode uses the [Open-Meteo forecast API](https://open-meteo.com/en/docs) and the browser's [city search](https://open-meteo.com/en/docs/geocoding-api), powered by GeoNames. Search sends the city query. Forecast requests send approximate coordinates, units and standard connection metadata, with no GPS or account permission. Forecasts refresh at 30-minute intervals while the home screen is active. Demo readings are simulated. Keep exported profiles private. Weather data is provided by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded and represented with condition icons. Use of the free endpoint is subject to its [noncommercial terms](https://open-meteo.com/en/terms).
 
 ## Build the Android preview
 
@@ -25,7 +32,7 @@ Use JDK 17, Python 3.9+, Android SDK Platform 25 and Build Tools 34.0.0. Set `JA
 python scripts/build.py
 ```
 
-The script tests the shelf, compiles Java 8 bytecode, builds and signs the APK, verifies the signature and checks the final manifest. The output is `build/SummitTV-0.1.0-preview.apk`. It uses a disposable local preview key in `local/`. Never use that key for releases. Different machines generate different signing keys and won't update each other's APKs. Keep your key for test updates or remove the old preview before changing signers. Removal clears preview preferences.
+The script tests the shelf, compiles Java 8 bytecode, builds and signs the APK, verifies the signature and checks the final manifest. The output is `build/SummitTV-0.2.0-preview.apk`. It uses a disposable local preview key in `local/`. Never use that key for releases. Different machines generate different signing keys and won't update each other's APKs. Keep your key for test updates or remove the old preview before changing signers. Removal clears preview preferences.
 
 Launch the preview from the TV app list. Press OK to open a matching app or bind an empty slot. Hold OK or press Menu to change a binding. Select the actual HDMI port for each device. Missing or ambiguous input handlers fall back to instructions for using the remote's input picker.
 
@@ -38,4 +45,4 @@ Launch the preview from the TV app list. Press OK to open a matching app or bind
 
 App and input discovery draw on [dumbtv](https://github.com/humblemuzzu/dumbtv/tree/c14a518e218da65fb9ad36e7f384ea6e88dcedf4/launcher). The [original MIT notice](third_party/dumbtv/LICENSE) accompanies the source and is included inside the APK. Third-party names and marks identify example destinations. SummitTV is independent of the TV manufacturer and streaming providers.
 
-For optional desktop checks, install Playwright for Python and its Chromium browser, then run `python scripts/preview.py` followed by `python tests/remote.py`. Set `CHROMIUM_PATH` to use a local executable.
+For optional desktop checks, install Playwright for Python and its Chromium browser, then run `python scripts/preview.py` followed by `python tests/remote.py` and `python tests/timing.py`. Run `python tests/profile.py` for profile validation checks. Set `CHROMIUM_PATH` to use a local executable.

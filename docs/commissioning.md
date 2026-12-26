@@ -60,8 +60,8 @@ For SummitTV, check the package name and installed state first. If the preview i
 ```powershell
 $pkg = 'io.github.gavin1802.summittv.preview'
 adb -s $tv shell pm path $pkg
-Get-FileHash .\build\SummitTV-0.1.0-preview.apk -Algorithm SHA256
-adb -s $tv install .\build\SummitTV-0.1.0-preview.apk
+Get-FileHash .\build\SummitTV-0.2.0-preview.apk -Algorithm SHA256
+adb -s $tv install .\build\SummitTV-0.2.0-preview.apk
 adb -s $tv shell am start -W -n "$pkg/.Home"
 ```
 

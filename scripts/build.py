@@ -1,5 +1,6 @@
 """Build and verify the preview with Python 3.9+, JDK 17 and Android SDK tools."""
 import os
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -14,7 +15,7 @@ JAR = SDK / "platforms/android-25/android.jar"
 BT = SDK / "build-tools/34.0.0"
 WIN = os.name == "nt"
 PKG = "io.github.gavin1802.summittv.preview"
-APK = ROOT / "build/SummitTV-0.1.0-preview.apk"
+APK = ROOT / "build/SummitTV-0.2.0-preview.apk"
 KEY = ROOT / "local/preview.jks"
 
 def tool(folder, name):
@@ -42,7 +43,7 @@ def build(tmp):
     package = tmp/"base.apk"
     run(aapt, "link", "-I", JAR, "--manifest", "app/AndroidManifest.xml", tmp/"res.zip",
         "--min-sdk-version", "25", "--target-sdk-version", "28",
-        "--version-code", "1", "--version-name", "0.1.0-preview", "-o", package)
+        "--version-code", "2", "--version-name", "0.2.0-preview", "-o", package)
     compile_java(classes, sorted(src.rglob("*.java")), "-classpath", JAR)
     with zipfile.ZipFile(tmp/"app.jar","w") as archive:
         for f in sorted(classes.rglob("*.class")):
@@ -51,6 +52,12 @@ def build(tmp):
         "--output", tmp, tmp/"app.jar")
     with zipfile.ZipFile(package,"a") as archive:
         archive.write(tmp/"classes.dex","classes.dex")
+        records = json.loads((ROOT/"prototype/scenes.js").read_text(encoding="utf-8").split("const scenes = ")[1].split(";\n")[0])
+        if len(records)!=16 or len({x[0] for x in records})!=16:
+            raise SystemExit("Expected 16 unique photos")
+        for i,row in enumerate(records):
+            archive.write(ROOT/"scenes"/(row[0]+".webp"),f"assets/scenes/{i}.webp")
+        archive.write("scenes/CREDITS.md","assets/CREDITS.md")
         archive.write("third_party/dumbtv/LICENSE","assets/dumbtv-LICENSE.txt")
     run(tool(BT,"zipalign"), "-f", "-p", "4", package, tmp/"aligned.apk")
     KEY.parent.mkdir(exist_ok=True, mode=0o700)
@@ -67,7 +74,9 @@ def build(tmp):
     run(sign, "verify", "--verbose", staged)
     dump = subprocess.check_output([str(aapt), "dump", "xmltree", str(staged),
                                     "--file","AndroidManifest.xml"],text=True)
-    for pattern in [r"E: (uses-permission[^ ]*|service|receiver|provider)\b",
+    if len(re.findall("E: uses-permission",dump))!=1 or "android.permission.INTERNET" not in dump:
+        raise SystemExit("Expected only the weather network permission")
+    for pattern in [r"E: (service|receiver|provider)\b",
                     r"android.intent.category.HOME", r"android.intent.action.BOOT_COMPLETED"]:
         if re.search(pattern, dump):
             raise SystemExit("Unexpected integration or permission in preview manifest")

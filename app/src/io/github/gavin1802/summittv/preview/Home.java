@@ -9,6 +9,16 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ApplicationInfo;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.media.AudioManager;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONException;
+import org.json.JSONObject;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -32,20 +42,38 @@ public final class Home extends Activity {
     private int generation;
     private TextView status;
     private float unit;
+    private Scenery scenery;
+    private Weather weather;
+    private Profile profile;
+    private boolean resumed;
+    private boolean initialFocus = true;
+    private int wakeKey = -1, artworkRevision;
+    private final TextView[] shortcuts = new TextView[3];
+    private Profile loadProfile() {
+        try { return new Profile(new JSONObject(bindings.getString("profile","{}"))); }
+        catch (JSONException bad) {
+            try {return new Profile(new JSONObject());}
+            catch (JSONException impossible){throw new IllegalStateException(impossible);}
+        }
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         bindings = getSharedPreferences("bindings", MODE_PRIVATE);
         unit = getResources().getDisplayMetrics().widthPixels / 1280f;
         LinearLayout root = stack(LinearLayout.VERTICAL);
-        root.setBackground(new Ridge());
+        profile=loadProfile();
         root.setPadding(px(62),px(42),px(62),px(44));
         LinearLayout top = stack(LinearLayout.HORIZONTAL);
-        top.addView(text("SummitTV", 27), weight(48));
+        TextView weatherText=text("",17);
+        weatherText.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        weather=new Weather(weatherText);
+        top.addView(weatherText,weight(48));
         TextClock clock = new TextClock(this);
         clock.setFormat12Hour("EEE, MMM d     h:mm a");
         clock.setFormat24Hour("EEE, MMM d     HH:mm");
         clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(22));
+        clock.setPadding(px(16),0,0,0);
         clock.setTextColor(0xffffffff);
         clock.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(clock, -2, px(48));
@@ -57,6 +85,7 @@ public final class Home extends Activity {
         for (int i = 0; i < favorites.length; ++i) {
             final int slot = i;
             TextView tile = button(Shelf.NAMES[i], COLORS[i]);
+            tile.setSoundEffectsEnabled(false);
             favorites[i] = tile;
             tile.setOnClickListener(v -> activate(slot));
             tile.setOnLongClickListener(v -> { choose(slot); return true; });
@@ -76,12 +105,13 @@ public final class Home extends Activity {
         LinearLayout tools = stack(LinearLayout.HORIZONTAL);
         tools.setPadding(0,px(27),0,0);
         tools.setGravity(Gravity.CENTER);
-        String[] titles = {"All apps", "HDMI inputs", "TV settings"};
+        String[] titles = {"All apps", "Inputs", "Settings"};
         for (int i = 0; i < titles.length; ++i) {
             final int index = i;
-            TextView tile = button(titles[i], 0xff22304a);
+            TextView tile = button(titles[i], 0xbc202d45);
+            shortcuts[i]=tile;
             tile.setOnClickListener(v -> {
-                if (index == 2) open(new Intent(Settings.ACTION_SETTINGS), "Open settings using the remote.");
+                if (index == 2) options();
                 else choose(index == 0 ? -1 : -2);
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(px(172),px(54));
@@ -89,25 +119,46 @@ public final class Home extends Activity {
             tools.addView(tile,params);
         }
         root.addView(tools);
-        setContentView(root);
+        scenery=new Scenery(this,root,profile,unit);
+        for (int i=0;i<6;i++) favorites[i].setNextFocusDownId(shortcuts[i/2].getId());
+        setContentView(scenery);
         favorites[0].requestFocus();
+        offer(getIntent());
     }
 
     @Override protected void onResume() {
         super.onResume();
+        resumed=true;
+        if(hasWindowFocus()) scenery.start();
+        weather.start(profile);
         int request = ++generation;
         worker.execute(() -> {
             Catalog next = new Catalog(getApplicationContext());
             runOnUiThread(() -> {
                 if (request != generation || isDestroyed() || isFinishing()) return;
                 catalog = next;
+                banners();
                 explain();
             });
         });
     }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (scenery==null || !resumed) return;
+        if (focused) {scenery.start();if(idleRequested){idleRequested=false;scenery.setIdle(true);}} else scenery.stop();
+    }
+    @Override protected void onPause() {
+        resumed=false;
+        scenery.stop();weather.stop();wakeKey=-1;++generation;++artworkRevision;
+        super.onPause();
+    }
+    @Override protected void onStop(){
+        scenery.release();
+        super.onStop();
+    }
     @Override protected void onDestroy() {
         ++generation;
-        worker.shutdownNow();
+        worker.shutdownNow();scenery.close();weather.close();
         super.onDestroy();
     }
 
@@ -119,8 +170,7 @@ public final class Home extends Activity {
         for (int i = 0; i < favorites.length; i++) {
             if (!favorites[i].hasFocus()) continue;
             Catalog.Target t = find(i);
-            String caption = t == null ? "Select to choose " + (i < 4 ? "an app" : "an HDMI input")
-                    : t.label + "     ·     Hold OK to change";
+            String caption = t == null ? "Select to assign " + Shelf.NAMES[i] : "";
             status.setText(caption + (catalog.warning.isEmpty() ? "" : "     " + catalog.warning));
             return;
         }
@@ -154,12 +204,14 @@ public final class Home extends Activity {
                 if (slot < 0) launch(item, hdmi);
                 else {
                     bindings.edit().putString("slot"+slot, item.id).apply();
+                    banners();
                     explain();
                     message("Saved. Press OK to open.");
                 }
             }).setNegativeButton("Cancel",null);
         if (slot >= 0) builder.setNeutralButton("Reset", (dialog,i) -> {
             bindings.edit().remove("slot"+slot).apply();
+            banners();
             explain();
         });
         builder.show();
@@ -207,17 +259,150 @@ public final class Home extends Activity {
         button.setGravity(Gravity.CENTER);
         button.setFocusable(true);
         button.setClickable(true);
+        button.setSoundEffectsEnabled(false);
         button.setId(View.generateViewId());
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(color);
         fill.setCornerRadius(px(14));
         button.setBackground(fill);
         button.setOnFocusChangeListener((v,on) -> {
-            fill.setStroke(px(3),on ? 0xffffffff : 0);
+            Drawable current=button.getBackground();
+            if(current instanceof LayerDrawable) {
+                GradientDrawable stroke=(GradientDrawable)((LayerDrawable)current).getDrawable(1);
+                stroke.setStroke(px(4),on?0xffffffff:0);
+            } else if(current instanceof GradientDrawable) {
+                ((GradientDrawable)current).setStroke(px(3),on ? 0xffffffff : 0);
+            }
             float scale = on ? 1.065f : 1f;
             v.animate().scaleX(scale).scaleY(scale).setDuration(115).start();
-            if (on) explain();
+            if (on) {
+                explain();
+                if (initialFocus) {
+                    initialFocus=false;
+                    for(TextView shortcut:shortcuts)shortcut.setNextFocusUpId(v.getId());
+                    return;
+                }
+                if (!resumed||scenery==null||!hasWindowFocus())return;
+                if (profile.sound && Settings.System.getInt(getContentResolver(),
+                        Settings.System.SOUND_EFFECTS_ENABLED,1)==1) {
+                    AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);
+                    if(am!=null)am.playSoundEffect(AudioManager.FX_KEY_CLICK,.06f);
+                }
+                for(int i=0;i<favorites.length;i++) if(v==favorites[i]){
+                    Catalog.Target t=catalog==null?null:find(i);
+                    String name=i<4&&t!=null?t.label:Shelf.NAMES[i];
+                    scenery.spotlight(name,COLORS[i]);
+                    for(TextView shortcut:shortcuts)shortcut.setNextFocusUpId(v.getId());
+                    return;
+                }
+                scenery.fade();
+            }
         });
         return button;
+    }
+
+    private void banners() {
+        if (catalog==null) return;
+        int request=++artworkRevision;
+        for (int slot=0;slot<4;slot++){
+            final int i=slot;
+            Catalog.Target t=find(i);
+            TextView tile=favorites[i];
+            String label=t==null?Shelf.NAMES[i]:t.label;
+            tile.setContentDescription(label);
+            tile.setText(label);
+            GradientDrawable bg=new GradientDrawable();
+            bg.setColor(COLORS[i]);bg.setCornerRadius(px(14));
+            bg.setStroke(px(3),tile.hasFocus()?0xffffffff:0);
+            tile.setBackground(bg);
+            tile.setClipToOutline(true);
+            if(t==null) continue;
+            worker.execute(()->{
+                try {
+                    ResolveInfo info=getPackageManager().resolveActivity(t.intent,0);
+                    if(info==null||info.activityInfo==null)return;
+                    Drawable art=info.activityInfo.loadBanner(getPackageManager());
+                    if(art==null || art.getIntrinsicWidth()<art.getIntrinsicHeight()*1.45f) return;
+                    Bitmap image=Bitmap.createBitmap(384,216,Bitmap.Config.ARGB_8888);
+                    art.setBounds(0,0,384,216);
+                    art.draw(new Canvas(image));
+                    runOnUiThread(()->{
+                        if(request!=artworkRevision||isDestroyed()||!resumed)return;
+                        GradientDrawable stroke=new GradientDrawable();
+                        stroke.setCornerRadius(px(14));
+                        stroke.setStroke(px(4),tile.hasFocus()?0xffffffff:0);
+                        tile.setText("");
+                        tile.setBackground(new LayerDrawable(new Drawable[]{
+                            new BitmapDrawable(getResources(),image),stroke}));
+                        tile.setOutlineProvider(new android.view.ViewOutlineProvider(){
+                            @Override public void getOutline(View view,android.graphics.Outline outline){
+                                outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),px(14));
+                            }
+                        });
+                    });
+                } catch(RuntimeException ignored) { /* Keep the title if the app was updated. */ }
+            });
+        }
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        int key=event.getKeyCode();
+        if(key==wakeKey){
+            if(event.getAction()==KeyEvent.ACTION_UP)wakeKey=-1;
+            return true;
+        }
+        if(scenery!=null&&event.getAction()==KeyEvent.ACTION_DOWN){
+            scenery.touch();
+            boolean nav=key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||
+                key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_MENU||
+                (key>=KeyEvent.KEYCODE_DPAD_UP&&key<=KeyEvent.KEYCODE_DPAD_RIGHT);
+            if(nav&&scenery.idle){wakeKey=key;scenery.setIdle(false);return true;}
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private void options(){
+        String[] actions={"Next scene","Idle view","Appearance and weather","TV settings","Reset appearance"};
+        AlertDialog options=new AlertDialog.Builder(this).setTitle("Settings").setItems(actions,(d,i)->{
+            if(i==0)scenery.advance();
+            else if(i==1)idleRequested=true;
+            else if(i==2)new AlertDialog.Builder(this).setTitle("Appearance and weather")
+                .setMessage(profile.description()+"\n\nUse Customize on the computer to export a new profile. Weather data by Open-Meteo (CC BY 4.0).")
+                .setPositiveButton("OK",null).show();
+            else if(i==3)open(new Intent(Settings.ACTION_SETTINGS),"Use the TV settings button.");
+            else new AlertDialog.Builder(this).setMessage("Restore the default photo, timing and sound, and remove weather?")
+                .setNegativeButton("Cancel",null).setPositiveButton("Reset",(dlg,which)->apply("{}")).show();
+        }).create();
+        options.show();
+    }
+    private boolean idleRequested;
+    private void apply(String json) {
+        bindings.edit().putString("profile",json).apply();
+        profile=loadProfile();
+        scenery.configure(profile);
+        if(resumed)weather.start(profile);
+        message("Appearance saved");
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        offer(intent);
+    }
+    private void offer(Intent intent) {
+        if(intent==null||!intent.hasExtra("summitProfile"))return;
+        String encoded=intent.getStringExtra("summitProfile");
+        intent.removeExtra("summitProfile");
+        if(encoded==null||encoded.length()>4096)return;
+        try {
+            String value=new String(Base64.decode(encoded,Base64.URL_SAFE),StandardCharsets.UTF_8);
+            JSONObject raw=new JSONObject(value);
+            if(raw.getInt("version")!=2)throw new JSONException("Version");
+            Profile candidate=new Profile(raw);
+            AlertDialog confirm=new AlertDialog.Builder(this).setTitle("Apply these home settings?")
+                .setMessage(candidate.description()+"\n\nAccept only a profile you just sent.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,i)->apply(value))
+                .create();
+            confirm.setOnShowListener(dialog->confirm.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
+            confirm.show();
+        } catch(IllegalArgumentException | JSONException invalid) {message("Invalid settings file");}
     }
 }

@@ -13,6 +13,10 @@ The native Java launcher is MIT-licensed. Catalog.java adapts app and HDMI disco
 | Separate package with selective reuse | Chosen. A small Android Views activity, plain Java shelf policy, platform catalog, local bindings and isolated future Home integration. Both packages can be installed for comparison. Only one redirection service could ever be tested at a time. |
 | [FLauncher](https://gitlab.com/flauncher/flauncher) and [Apex TV](https://github.com/Skyral1/Apex-TV) | Useful UI references. FLauncher documents remapping or disabling the stock launcher. Apex has input shortcuts. Both use Flutter. Neither reviewed README establishes Home behavior on this Hisense. No code imported. |
 
+## Photo and settings update · 0.2
+
+The device and browser share a fixed photo order and profile schema. Bitmap decoding runs on a worker. The device keeps the foreground image and, during a transition, a second image. Leaving home stops idle animation and pending transitions. Each new focus cancels the prior fade. The browser editor exports plain JSON and Android validates the selected options before showing the approval dialog. This design needs no listening port. The weather client uses a fixed HTTPS endpoint and is off until a live profile is accepted. The network permission is the only manifest permission in this preview. See [Windows setup](windows.md) and [power behavior](wake.md).
+
 ## Decision 2 • Keep Home integration separate
 
 The [device catalog](https://github.com/humblemuzzu/dumbtv/blob/c14a518e218da65fb9ad36e7f384ea6e88dcedf4/catalog/devices/fireos-hisense-aftcibfbd1.yaml) records a [75U65SFC Pro report](https://github.com/humblemuzzu/dumbtv/issues/253) on Fire OS 8.1.8.5. That report covered a larger installation. It establishes neither launcher-only reliability nor input quality on another firmware. Verify OS, build, API level, app launchability and debugging on the actual set.
