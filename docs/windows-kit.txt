@@ -19,6 +19,9 @@ What the launcher does
   On reruns it reuses only a profile it recognizes. Installation is scoped
   to the running SummitTV_4K. If setup times out, let it finish booting
   before rerunning. Keep the included files together.
+  If Android applies a smaller override to the new 4K profile, the helper
+  requests a reset to its original size and density. It prints the effective
+  size afterward. The app window can still be smaller on some system images.
   The included APK can also update the earlier Lab preview on the 1080p
   emulator. Install it there manually if you want to compare both displays.
 

@@ -51,7 +51,7 @@ if ((Test-Path -LiteralPath $index) -or (Test-Path -LiteralPath $dir)) {
         ((Get-Content -LiteralPath $stamp -Raw).Trim() -ne $name)) {
         throw 'Unexpected AVD registration. Nothing was overwritten.'
     }
-    Write-Host "Reusing $name. No settings changed."
+    Write-Host "Reusing $name. AVD configuration preserved."
 } else {
     [void][IO.Directory]::CreateDirectory($AvdHome)
     [void](New-Item -ItemType Directory -Path $dir)
@@ -117,17 +117,59 @@ try {
         Write-Host 'Starting SummitTV_4K. The first boot can take several minutes.'
         Start-Process -FilePath $emulator -ArgumentList @('-avd',$name,'-no-snapshot-load')
     }
-    $end = (Get-Date).AddMinutes(6)
+    $end = (Get-Date).AddMinutes(10)
     do {
         Start-Sleep -Seconds 3
         $serial = Find-SummitEmulator
         if ($serial -and ((& $adb -s $serial shell getprop sys.boot_completed) -eq '1')) { break }
         if ((Get-Date) -ge $end) { throw 'Timed out waiting for SummitTV_4K. Finish booting, then rerun this script.' }
     } while ($true)
-    $size = & $adb -s $serial shell wm size
-    Write-Host "$serial  $size"
-    if (($size -join ' ') -notmatch '3840x2160') { Write-Warning 'Check Device and rendering before trying Ultra. Android may limit this image to 1080p.' }
-    if ((Find-SummitEmulator) -ne $serial) { throw 'Emulator changed. Installation cancelled.' }
+    # Android TV images can report physical 3840x2160 while overriding the app to 1080p.
+    # Only touch the AVD this kit owns and only when it advertises the intended geometry.
+    function Get-SummitMetrics([string]$Kind) {
+        $lines = @(& $adb -s $serial shell wm $Kind)
+        if ($LASTEXITCODE -ne 0) { throw "Could not read emulator $Kind." }
+        $physical = $null
+        $override = $null
+        foreach ($line in $lines) {
+            if ($line -match "^Physical ${Kind}:\s*([0-9x]+)\s*$") { $physical = $Matches[1] }
+            if ($line -match "^Override ${Kind}:\s*([0-9x]+)\s*$") { $override = $Matches[1] }
+        }
+        if (!$physical) { throw "Unexpected emulator $Kind output. Check Device and rendering." }
+        $effective = $physical
+        if ($override) { $effective = $override }
+        return [pscustomobject]@{Physical=$physical; Effective=$effective}
+    }
+    function Assert-SummitTarget {
+        if ((Find-SummitEmulator) -ne $serial) { throw 'Emulator changed. Setup cancelled.' }
+    }
+    Assert-SummitTarget
+    $size = Get-SummitMetrics 'size'
+    $density = Get-SummitMetrics 'density'
+    Write-Host "$serial physical $($size.Physical), effective $($size.Effective), $($density.Effective) dpi"
+    if ($size.Physical -eq '3840x2160' -and $density.Physical -eq '640') {
+        if ($size.Effective -ne $size.Physical) {
+            Assert-SummitTarget
+            Write-Host 'Restoring the 4K profile size on SummitTV_4K.'
+            & $adb -s $serial shell wm size reset
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'The TV system image declined the size reset.' }
+            Start-Sleep -Seconds 2
+            $size = Get-SummitMetrics 'size'
+        }
+        if ($size.Effective -eq '3840x2160' -and $density.Effective -ne $density.Physical) {
+            Assert-SummitTarget
+            & $adb -s $serial shell wm density reset
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'The TV system image declined the density reset.' }
+            Start-Sleep -Seconds 2
+        }
+    }
+    $size = Get-SummitMetrics 'size'
+    $density = Get-SummitMetrics 'density'
+    Write-Host "Effective display after setup: $($size.Effective) at $($density.Effective) dpi"
+    if ($size.Effective -ne '3840x2160') {
+        Write-Warning 'The image still limits the window. Check the active fallback in Device and rendering.'
+    }
+    Assert-SummitTarget
     & $adb -s $serial install -r $Apk
     if ($LASTEXITCODE -ne 0) { throw 'Install failed. Check the emulator screen. No app was uninstalled.' }
     & $adb -s $serial shell am start -W -n 'io.github.gavin1802.summittv.lab/io.github.gavin1802.summittv.preview.Home'
