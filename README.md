@@ -2,9 +2,9 @@
 
 An offline-capable, remote-first home screen for Hisense Fire TVs. One row puts four streaming apps next to two HDMI shortcuts. Move left from Netflix to reach Gaming PC in one press.
 
-**SummitTV Lab 0.3.0-motion** runs as an ordinary Android TV app. Remote Home, startup, accessibility services and device power behavior stay under the TV's control. Real Fire OS, HDMI and standby testing is pending.
+**SummitTV Lab 0.3.1-probe** runs as an ordinary Android TV app. Remote Home, startup, accessibility services and device power behavior stay under the TV's control. Real Fire OS, HDMI and standby testing is pending.
 
-Use **Settings → Developer Options** in Lab to see the app canvas, check fine detail and [benchmark six phases](docs/benchmark.md). Lab installs alongside 0.2.1 with its own settings. The PC preview remains at 0.2.1 and uses the same collection catalog. See the [incremental release plan](docs/roadmap.md).
+Use **Settings → Developer Options** in Lab to see the app canvas, compare the [app and 4K surface charts](docs/rendering.md) and [benchmark six phases](docs/benchmark.md). Lab installs alongside 0.2.1 with its own settings. The PC preview remains at 0.2.1 and uses the same collection catalog. See the [incremental release plan](docs/roadmap.md).
 
 ## Try it on your computer
 
@@ -36,7 +36,7 @@ Use JDK 17, Python 3.9+, Android SDK Platform 25 and Build Tools 34.0.0. Set `JA
 python scripts/build.py
 ```
 
-The script tests the shelf, compiles Java 8 bytecode, builds and signs the APK, verifies the signature and checks the final manifest. The output is `build/SummitTV-0.3.0-motion.apk`. It uses a disposable local preview key in `local/`. Never use that key for releases. Different machines generate different signing keys and won't update each other's APKs. Keep your key for test updates or remove the old preview before changing signers. Removal clears preview preferences.
+The script tests the shelf, compiles Java 8 bytecode, builds and signs the APK, verifies the signature and checks the final manifest. The output is `build/SummitTV-0.3.1-probe.apk`. It uses a disposable local preview key in `local/`. Never use that key for releases. Different machines generate different signing keys and won't update each other's APKs. Keep your key for test updates or remove the old preview before changing signers. Removal clears preview preferences.
 
 Launch the preview from the TV app list. Press OK to open a matching app or bind an empty slot. Hold OK or press Menu to change a binding. Select the actual HDMI port for each device. Missing or ambiguous input handlers fall back to instructions for using the remote's input picker.
 

@@ -15,7 +15,7 @@ JAR = SDK / "platforms/android-25/android.jar"
 BT = SDK / "build-tools/34.0.0"
 WIN = os.name == "nt"
 PKG = "io.github.gavin1802.summittv.preview"
-APK = ROOT / "build/SummitTV-0.3.0-motion.apk"
+APK = ROOT / "build/SummitTV-0.3.1-probe.apk"
 KEY = ROOT / "local/preview.jks"
 
 def tool(folder, name):
@@ -40,8 +40,10 @@ def build(tmp):
     compile_java(tests, [next(src.rglob("Shelf.java")), "tests/ShelfTest.java",
                          next(src.rglob("Album.java")), albums, "tests/AlbumTest.java",
                          next(src.rglob("SpotlightMotion.java")), "tests/SpotlightMotionTest.java",
+                         next(src.rglob("ProbeResult.java")), "tests/ProbeResultTest.java",
                          next(src.rglob("Bench.java")), "tests/BenchTest.java"])
     run(tool(JDK,"java"), "-cp", tests, PKG + ".SpotlightMotionTest")
+    run(tool(JDK,"java"), "-cp", tests, PKG + ".ProbeResultTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".BenchTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".AlbumTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".ShelfTest")
@@ -50,7 +52,7 @@ def build(tmp):
     package = tmp/"base.apk"
     run(aapt, "link", "-I", JAR, "--manifest", "app/AndroidManifest.xml", tmp/"res.zip",
         "--min-sdk-version", "25", "--target-sdk-version", "28",
-        "--version-code", "5", "--version-name", "0.3.0-motion", "-o", package)
+        "--version-code", "6", "--version-name", "0.3.1-probe", "-o", package)
     compile_java(classes, [albums, *sorted(src.rglob("*.java"))], "-classpath", JAR)
     with zipfile.ZipFile(tmp/"app.jar","w") as archive:
         for f in sorted(classes.rglob("*.class")):

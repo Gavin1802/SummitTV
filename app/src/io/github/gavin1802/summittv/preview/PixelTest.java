@@ -8,14 +8,8 @@ import android.view.View;
 
 /** Draw in the current app canvas, with integer coordinates and no texture resampling. */
 final class PixelTest extends View {
-    private final Paint bars = new Paint();
-    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-
     private PixelTest(Context context) {
         super(context);
-        bars.setColor(0xffffffff);
-        text.setColor(0xffffffff);
-        text.setTextAlign(Paint.Align.CENTER);
     }
     static void show(Home owner) {
         Dialog dialog = new Dialog(owner,android.R.style.Theme_Material_NoActionBar_Fullscreen);
@@ -24,9 +18,18 @@ final class PixelTest extends View {
     }
     @Override protected void onDraw(Canvas canvas) {
         int w=getWidth(), h=getHeight();
+        drawChart(canvas, w, h, "App canvas    "+w+" × "+h);
+    }
+    static void drawChart(Canvas canvas, int w, int h, String heading) {
+        Paint black = new Paint();
+        Paint bars = new Paint();
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bars.setColor(0xffffffff);
+        text.setColor(0xffffffff);
+        text.setTextAlign(Paint.Align.CENTER);
         canvas.drawColor(0xff0d182b);
         text.setTextSize(h/25f);
-        canvas.drawText("App canvas    "+w+" × "+h, w/2f,h*.14f,text);
+        if (heading!=null) canvas.drawText(heading, w/2f,h*.14f,text);
         text.setTextSize(h/34f);
         for (int i=0;i<2;i++) {
             int pitch=i+1, left=w*(1+5*i)/10, right=left+w*3/10;
@@ -39,5 +42,4 @@ final class PixelTest extends View {
         }
         canvas.drawText("Inspect at 1:1 scale. Press Back to close.",w/2f,h*.94f,text);
     }
-    private final Paint black = new Paint();
 }

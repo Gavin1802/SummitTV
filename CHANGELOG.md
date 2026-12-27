@@ -1,10 +1,16 @@
 # Changes
 
+## 0.3.1-probe · SummitTV Lab
+
+- Add a temporary 4K surface test under Developer Options. Compare the same stripe chart in the app window and in a separate drawing buffer.
+- Keep the Motion home screen, 1080p photo collection and benchmark unchanged. Experimental rendering modes remain in development.
+- Record the two emulator runs and the controller artwork plan for 0.3.2. The surface test awaits Android runtime verification.
+
 ## 0.3.0-motion · SummitTV Lab
 
 - Blend the Spotlight tint for 140 ms and fade through the title on favorite changes. Rapid presses retarget from the current frame. Tile focus stays immediate.
 - Use [Manrope Bold](third_party/manrope/OFL.txt) for Spotlight and text favorites. Keep installed banners, layout, default two-second hold and 350 ms exit.
-- Update Lab in place with the same signing key. Save the baseline report before rerunning the unchanged benchmark. Motion still needs emulator and TV testing.
+- Update Lab in place with the same signing key. Save the baseline report before rerunning the unchanged benchmark. The emulator run is recorded in docs/benchmark.md. TV testing remains open.
 
 ## 0.3.0-preview · SummitTV Lab
 

@@ -9,18 +9,20 @@ Install the SummitTV Lab APK beside the original SummitTV Preview. Open **Summit
 
 ## Compare the motion preview
 
-The initial API 30 TV emulator run used hardware acceleration at 60 Hz. The display mode, app view and decoded photo each measured 1920 × 1080. This single 0.3.0-preview run is a reference for the same emulator only.
+Both screenshots came from the same 1080p TV emulator. The initial Android 11 diagnostics showed hardware acceleration at 60 Hz with a 1920 × 1080 display, app view and decoded photo. These are single runs transcribed from the summaries. The raw reports were unavailable for callback and workload checks.
 
-| Phase | P95 frame time | Over budget / measured |
-| --- | ---: | ---: |
-| Navigation | 6.0 ms | 0 / 800 |
-| Rapid | 6.4 ms | 0 / 199 |
-| Spotlight | 6.0 ms | 0 / 582 |
-| Wallpapers | 6.6 ms | 15 / 691 |
-| Idle | 5.8 ms | 0 / 3598 |
-| Wake | 5.5 ms | 0 / 23 |
+| Phase | Preview P95 | Motion P95 | Preview over budget | Motion over budget |
+| --- | ---: | ---: | ---: | ---: |
+| Navigation | 6.0 ms | 6.4 ms | 0 / 800 | 0 / 1000 |
+| Rapid | 6.4 ms | 6.2 ms | 0 / 199 | 0 / 199 |
+| Spotlight | 6.0 ms | 5.9 ms | 0 / 582 | 0 / 583 |
+| Wallpapers | 6.6 ms | 5.9 ms | 15 / 691 | 0 / 691 |
+| Idle | 5.8 ms | 5.7 ms | 0 / 3598 | 0 / 3598 |
+| Wake | 5.5 ms | 5.1 ms | 0 / 23 | 0 / 23 |
 
-Save the baseline JSON first. Install 0.3.0-motion over Lab, then try single steps, a quick reversal and holding Right through a wrap. The outline should respond immediately. Check that the final name matches the tile and the photo returns after the configured delay. Repeat the benchmark and compare the first three phases. Track wallpaper timing separately.
+The tester preferred the new typography and transitions and reported that scrolling stopped on release. Keep the 140 ms blend. Motion recorded zero over-budget frames across 6,094 samples. The wallpaper change needs repeat runs before drawing conclusions. Frame timing does not establish whether the correct title was displayed.
+
+**Wraparound check.** The recording briefly showed Gaming PC focused while Netflix was still visible. To isolate a possible timing issue, press Left once from Netflix, pause, then press Right once. Repeat while holding Left and releasing at the wrap. The outline should move immediately, and the title and tint should match the final tile once the transition settles. Check the live view as well as the recording.
 
 ## Collect on Windows
 

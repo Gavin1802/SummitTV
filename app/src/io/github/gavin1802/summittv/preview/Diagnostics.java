@@ -62,8 +62,9 @@ final class Diagnostics {
     void menu() {
         new AlertDialog.Builder(home).setTitle("Developer Options")
             .setItems(new String[]{"Device and rendering", "Run benchmark  ·  ~2 min 40 s",
-                "Last result this session", "Pixel detail test"}, (d,i)->{
+                "Last result this session", "Pixel detail test", "4K surface test"}, (d,i)->{
                 if (i==0) info();
+                else if (i==4) SurfaceProbe.show(home);
                 else if (i==3) PixelTest.show(home);
                 else if (i==2) show("Last benchmark",last==null?"No completed run this session.":last);
                 else new AlertDialog.Builder(home).setTitle("Run benchmark?")
