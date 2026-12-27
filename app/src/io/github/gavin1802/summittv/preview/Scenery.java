@@ -5,6 +5,8 @@ import android.animation.ValueAnimator;
 import android.animation.PropertyValuesHolder;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
+import android.view.animation.LinearInterpolator;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -27,6 +29,10 @@ final class Scenery extends FrameLayout {
     private final ImageView[] layers=new ImageView[2];
     private final View shade, chrome;
     private final TextView hero;
+    private final SpotlightMotion motion=new SpotlightMotion();
+    private final ValueAnimator blend=ValueAnimator.ofFloat(0f,1f);
+    private final int[] stops={0xe5091426,0xea000000,0xf2060e1c};
+    private final GradientDrawable tint=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,stops);
     private final ObjectAnimator drift;
     private final Runnable idleTask=()->setIdle(true);
     private final Runnable rotateTask=()->advance();
@@ -36,7 +42,7 @@ final class Scenery extends FrameLayout {
     private int active=-1, scene, revision, loaded;
     boolean idle;
     private boolean running;
-    Scenery(Context context,View controls,Profile initial,float unit) {
+    Scenery(Context context,View controls,Profile initial,float unit,Typeface displayFace) {
         super(context);
         profile=initial;
         scene=initial.scene;
@@ -56,7 +62,15 @@ final class Scenery extends FrameLayout {
         hero.setGravity(Gravity.CENTER);
         hero.setPadding(0,0,0,Math.round(170*unit));
         hero.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,unit*60);
-        hero.setTextColor(0xffffffff);
+        hero.setTypeface(displayFace);
+        hero.setLetterSpacing(-.025f);
+        hero.setBackground(tint);
+        blend.setDuration(SpotlightMotion.DURATION_MS);
+        blend.setInterpolator(new LinearInterpolator());
+        blend.addUpdateListener(frame->{
+            motion.sample(frame.getAnimatedFraction());
+            drawSpotlight();
+        });
         hero.setAlpha(0);
         hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(hero,-1,-1);
@@ -113,11 +127,22 @@ final class Scenery extends FrameLayout {
     void spotlight(String label,int color) {
         if(!running||idle||profile.duration==0)return;
         handler.removeCallbacks(fadeTask);
-        hero.setText(label);
-        hero.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xe5091426, (color&0xffffff)|0xea000000,0xf2060e1c}));
-        hero.animate().alpha(1).setDuration(110).start();
+        blend.cancel();
+        boolean visible=hero.getAlpha()>0f;
+        motion.begin(label,color,visible);
+        if (visible) blend.start();
+        else drawSpotlight();
+        hero.animate().cancel();
+        if (hero.getAlpha()<1f) hero.animate().alpha(1).setDuration(110).start();
         handler.postDelayed(fadeTask,profile.duration);
+    }
+    private void drawSpotlight(){
+        if (stops[1]!=motion.color) {
+            stops[1]=motion.color;
+            tint.setColors(stops);
+        }
+        if (!motion.title.contentEquals(hero.getText())) hero.setText(motion.title);
+        hero.setTextColor((Math.round(motion.alpha*255)<<24)|0x00ffffff);
     }
     void fade(){
         handler.removeCallbacks(fadeTask);
@@ -164,7 +189,7 @@ final class Scenery extends FrameLayout {
         running=false;++revision;
         handler.removeCallbacksAndMessages(null);
         resetMotion();idle=false;
-        hero.animate().cancel();hero.setAlpha(0);
+        blend.cancel();hero.animate().cancel();hero.setAlpha(0);
         chrome.animate().cancel();chrome.setAlpha(1);
         shade.animate().cancel();shade.setAlpha(1);
         for(ImageView layer:layers)layer.animate().cancel();

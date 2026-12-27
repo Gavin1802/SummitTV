@@ -41,7 +41,7 @@ Use these PowerShell commands if drag and drop fails or the app is missing from 
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 & $adb devices
 $serial = 'emulator-5554'
-$apk = Join-Path $env:USERPROFILE 'Downloads\SummitTV-0.3.0-preview.apk'
+$apk = Join-Path $env:USERPROFILE 'Downloads\SummitTV-0.3.0-motion.apk'
 & $adb -s $serial install -r $apk
 & $adb -s $serial shell am start -W -n io.github.gavin1802.summittv.lab/io.github.gavin1802.summittv.preview.Home
 ```

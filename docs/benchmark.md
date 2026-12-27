@@ -1,11 +1,26 @@
 # Measuring SummitTV Lab
 
-Install the 0.3.0 preview APK beside the original SummitTV Preview. Open **SummitTV Lab → Settings → Developer Options**. The two installations have independent local settings. This build uses standard Android views and the existing SDR collection. It makes no changes to Home, wake or accessibility.
+Install the SummitTV Lab APK beside the original SummitTV Preview. Open **SummitTV Lab → Settings → Developer Options**. The two installations have independent local settings. This build uses standard Android views and the existing SDR collection. It makes no changes to Home, wake or accessibility.
 
 1. Open **Device and rendering**. Record the active display mode, app dimensions, decoded photo dimensions and refresh rate. A 4K display can have a 1080p app window.
 2. Open **Pixel detail test**. Inspect the vertical and horizontal stripes up close, then press Back. A scaled emulator window can introduce artifacts. The stripes are one and two app pixels wide. This checks the current canvas only. A separate 4K surface still needs the [hardware test](rendering.md).
 3. Select **Run benchmark → Start**. Allow about 2 minutes 40 seconds. Back cancels. Leaving the app also stops the test. Wait for **Benchmark complete** before collecting results. A cancelled run leaves the previous file in place.
 4. Save the report before repeating. **Last result this session** reopens the summary. Keep the same emulator, acceleration, refresh rate, animation settings and host load. Compare three runs of each version if a difference looks small.
+
+## Compare the motion preview
+
+The initial API 30 TV emulator run used hardware acceleration at 60 Hz. The display mode, app view and decoded photo each measured 1920 × 1080. This single 0.3.0-preview run is a reference for the same emulator only.
+
+| Phase | P95 frame time | Over budget / measured |
+| --- | ---: | ---: |
+| Navigation | 6.0 ms | 0 / 800 |
+| Rapid | 6.4 ms | 0 / 199 |
+| Spotlight | 6.0 ms | 0 / 582 |
+| Wallpapers | 6.6 ms | 15 / 691 |
+| Idle | 5.8 ms | 0 / 3598 |
+| Wake | 5.5 ms | 0 / 23 |
+
+Save the baseline JSON first. Install 0.3.0-motion over Lab, then try single steps, a quick reversal and holding Right through a wrap. The outline should respond immediately. Check that the final name matches the tile and the photo returns after the configured delay. Repeat the benchmark and compare the first three phases. Track wallpaper timing separately.
 
 ## Collect on Windows
 

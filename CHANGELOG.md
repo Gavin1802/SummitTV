@@ -1,10 +1,16 @@
 # Changes
 
+## 0.3.0-motion · SummitTV Lab
+
+- Blend the Spotlight tint for 140 ms and fade through the title on favorite changes. Rapid presses retarget from the current frame. Tile focus stays immediate.
+- Use [Manrope Bold](third_party/manrope/OFL.txt) for Spotlight and text favorites. Keep installed banners, layout, default two-second hold and 350 ms exit.
+- Update Lab in place with the same signing key. Save the baseline report before rerunning the unchanged benchmark. Motion still needs emulator and TV testing.
+
 ## 0.3.0-preview · SummitTV Lab
 
 - Separate installation, visible Developer Options, device and app dimensions, stripe test and six-stage benchmark.
 - Added local JSON output and PC comparison CSV. Reused the existing profile and collection catalog.
-- No change to default rendering quality. Android runtime validation is pending.
+- No change to default rendering quality. Navigation and the first benchmark were checked on an Android 11 TV emulator. Physical TV testing is pending.
 
 ## 0.2.1-preview · 2026-12-26
 

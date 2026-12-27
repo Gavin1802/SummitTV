@@ -13,6 +13,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.graphics.Canvas;
 import android.media.AudioManager;
 import android.util.Base64;
@@ -86,10 +88,15 @@ public final class Home extends Activity {
         root.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1f));
         status = text("Finding apps and HDMI inputs…", 17);
         root.addView(status, -1, px(55));
+        Typeface displayFace = Typeface.createFromAsset(getAssets(), "fonts/Manrope_700Bold.ttf");
         LinearLayout first = stack(LinearLayout.HORIZONTAL);
         for (int i = 0; i < favorites.length; ++i) {
             final int slot = i;
             TextView tile = button(Shelf.NAMES[i], COLORS[i]);
+            tile.setTypeface(displayFace);
+            tile.setLetterSpacing(-.02f);
+            tile.setMaxLines(1);
+            tile.setEllipsize(TextUtils.TruncateAt.END);
             tile.setSoundEffectsEnabled(false);
             favorites[i] = tile;
             tile.setOnClickListener(v -> activate(slot));
@@ -124,7 +131,7 @@ public final class Home extends Activity {
             tools.addView(tile,params);
         }
         root.addView(tools);
-        scenery=new Scenery(this,root,profile,unit);
+        scenery=new Scenery(this,root,profile,unit,displayFace);
         for (int i=0;i<6;i++) favorites[i].setNextFocusDownId(shortcuts[i/2].getId());
         setContentView(scenery);
         diagnostics=new Diagnostics(this,scenery);
