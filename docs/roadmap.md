@@ -1,4 +1,15 @@
-# Ten-day development plan
+# Incremental release plan
+
+| Version | Scope | How to check the change |
+| --- | --- | --- |
+| 0.3.0 | Visible Developer Options, app pixel test and [repeatable benchmark](benchmark.md) | Establish the first instrumented 1080p baseline. |
+| 0.3.1 | Original 4K assets and experimental Balanced and Ultra rendering | Run the same workload and inspect physical detail before selecting a default. |
+| 0.3.2 | Animation and memory tuning | Compare one change at a time with the same images and rendering mode. |
+| 0.4 | Paired PC collection manager | Create, rename, reorder and delete personal collections, upload photos and eventually video, preview and apply changes to the TV. Test offline playback and interrupted uploads. |
+
+Keep the existing curated catalog and profile format readable. Reference personal media by stable IDs and keep uploads local. Plan for TV-approved pairing, storage limits and revocation. The current PC page exports settings for built-in collections. Direct uploads and network control are future work.
+
+## Original planning notes (superseded)
 
 December 26, 2026 through January 4, 2027. These are targets. Only the change history records completed work.
 

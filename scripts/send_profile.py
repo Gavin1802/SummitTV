@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from catalog import COLLECTIONS, SCENES
 
-ACTIVITY = "io.github.gavin1802.summittv.preview/.Home"
+ACTIVITY = "io.github.gavin1802.summittv.lab/io.github.gavin1802.summittv.preview.Home"
 FIELDS = {"version":[2], "scene":range(len(SCENES)), "interval":[0,30,60,300,900],
           "delay":[0,15,60,120,300], "duration":[0,1000,2000,3000]}
 
@@ -47,6 +47,7 @@ def encode(raw):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--legacy',action='store_true',help='Target the separate 0.2.1 preview')
     parser.add_argument('profile',type=Path)
     parser.add_argument('--serial',required=True,help='Exact serial from adb devices')
     parser.add_argument('--adb',help='Path to Android SDK platform-tools adb executable')
@@ -64,7 +65,8 @@ def main():
     state=subprocess.run([*target,'get-state'],capture_output=True,text=True,timeout=12)
     if state.returncode or state.stdout.strip()!='device':
         parser.error('Target unavailable. Check adb devices and authorize the correct device first.')
-    result=subprocess.run([*target,'shell','am','start','-W','-n',ACTIVITY,'--es','summitProfile',value],
+    activity = "io.github.gavin1802.summittv.preview/.Home" if args.legacy else ACTIVITY
+    result=subprocess.run([*target,'shell','am','start','-W','-n',activity,'--es','summitProfile',value],
                           capture_output=True,text=True,timeout=25)
     if result.returncode or 'Error' in result.stdout+result.stderr or 'Status: ok' not in result.stdout:
         parser.error('Could not confirm delivery. Check the target and preview version.')

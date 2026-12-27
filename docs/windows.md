@@ -17,7 +17,7 @@ Use one virtual TV for the first run. A physical TV, app subscriptions and a sig
 1. On an Intel or AMD laptop, open **Task Manager → Performance → CPU**. Check that virtualization is enabled. Use **Turn Windows features on or off** to enable **Windows Hypervisor Platform** if needed. Restart if prompted. For a managed computer, check with the administrator before changing firmware or Windows features.
 2. Download the Windows installer from [Android Studio](https://developer.android.com/studio) and complete Standard setup. From **More Actions → SDK Manager → SDK Tools** check **Android Emulator** and **Android SDK Platform-Tools**. No project import, Python or separate JDK is needed to try the APK.
 3. On the welcome screen choose **More Actions → Virtual Device Manager**. In a project use **View → Tool Windows → Device Manager**. Select **+ → Create Virtual Device → TV** and a 1080p profile. On an Intel laptop, prefer **Android TV, Android 11, API 30, x86**. Google lists it as Android TV Intel x86 Atom System Image. Check the available images if it is missing from Recommended. Another supported TV image at API 25 or higher can exercise basic navigation. Record the API and leave graphics on Automatic.
-4. Finish setup and start the device with its play button. Wait for the TV home screen to respond. [Drag the signed APK](https://developer.android.com/studio/run/emulator-install-add-files) onto the display, then open **SummitTV Preview** from Apps. The APK shows titles for missing apps or banners. Unassigned inputs and no HDMI ports are expected in an emulator.
+4. Finish setup and start the device with its play button. Wait for the TV home screen to respond. [Drag the signed APK](https://developer.android.com/studio/run/emulator-install-add-files) onto the display, then open **SummitTV Lab** from Apps. The APK shows titles for missing apps or banners. Unassigned inputs and no HDMI ports are expected in an emulator.
 
 ### First five checks
 
@@ -31,6 +31,8 @@ Use one virtual TV for the first run. A physical TV, app subscriptions and a sig
 
 If the emulator will not start, run `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -accel-check` in PowerShell with the default SDK location. Look for an installed and usable hypervisor. For a blank or corrupted display, edit the virtual device and try software graphics or a 720p TV profile.
 
+See the [benchmark instructions](benchmark.md) for Developer Options and CSV comparisons.
+
 ### If the app is missing
 
 Use these PowerShell commands if drag and drop fails or the app is missing from the launcher. Adjust the paths and emulator serial for your installation. Verify the serial belongs to the running emulator first.
@@ -39,9 +41,9 @@ Use these PowerShell commands if drag and drop fails or the app is missing from 
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 & $adb devices
 $serial = 'emulator-5554'
-$apk = Join-Path $env:USERPROFILE 'Downloads\SummitTV-0.2.1-preview.apk'
+$apk = Join-Path $env:USERPROFILE 'Downloads\SummitTV-0.3.0-preview.apk'
 & $adb -s $serial install -r $apk
-& $adb -s $serial shell am start -W -n io.github.gavin1802.summittv.preview/.Home
+& $adb -s $serial shell am start -W -n io.github.gavin1802.summittv.lab/io.github.gavin1802.summittv.preview.Home
 ```
 
 Expect Success on install. Check the displayed package if the app is missing. If a different signer exists, keep that installation intact until you have decided whether to discard its local assignments. Android Studio is optional on a desktop that only transfers profiles.
@@ -57,7 +59,7 @@ $settings = Join-Path $env:USERPROFILE 'Downloads\summittv-settings.json'
 py scripts/send_profile.py --adb $adb --serial $serial $settings
 ```
 
-The prompt on the TV or emulator should show the chosen scene, times, sound and weather. Choose Apply only for a profile you sent. Cancel is the default. Check the clock, close and reopen the app, then confirm persistence. **Settings → Reset appearance** removes the city and restores the defaults without clearing app and input bindings. The profile does not program HDMI ports, change system settings or grant access to the computer.
+The sender targets Lab by default. Add `--legacy` for 0.2.1. The prompt on the TV or emulator should show the chosen scene, times, sound and weather. Choose Apply only for a profile you sent. Cancel is the default. Check the clock, close and reopen the app, then confirm persistence. **Settings → Reset appearance** removes the city and restores the defaults without clearing app and input bindings. The profile does not program HDMI ports, change system settings or grant access to the computer.
 
 For a real device use the [commissioning guide](commissioning.md) and disable debugging after testing. An Android TV emulator cannot validate the Fire OS Home key, overnight wake, streaming authentication, CEC or real HDMI video.
 

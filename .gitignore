@@ -16,3 +16,6 @@ __pycache__/
 local.properties
 .DS_Store
 summittv-settings*.json
+
+/run-*.json
+/comparison.csv

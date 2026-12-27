@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.0-preview · SummitTV Lab
+
+- Separate installation, visible Developer Options, device and app dimensions, stripe test and six-stage benchmark.
+- Added local JSON output and PC comparison CSV. Reused the existing profile and collection catalog.
+- No change to default rendering quality. Android runtime validation is pending.
+
 ## 0.2.1-preview · 2026-12-26
 
 - Made Nightfall the default for fresh installs. Added 12 photographs for a total of 28. Kept the existing tile dimensions and the two-second Spotlight.

@@ -15,7 +15,7 @@ JAR = SDK / "platforms/android-25/android.jar"
 BT = SDK / "build-tools/34.0.0"
 WIN = os.name == "nt"
 PKG = "io.github.gavin1802.summittv.preview"
-APK = ROOT / "build/SummitTV-0.2.1-preview.apk"
+APK = ROOT / "build/SummitTV-0.3.0-preview.apk"
 KEY = ROOT / "local/preview.jks"
 
 def tool(folder, name):
@@ -38,7 +38,9 @@ def build(tmp):
     tests.mkdir()
     albums = java_catalog(tmp/"Albums.java", PKG)
     compile_java(tests, [next(src.rglob("Shelf.java")), "tests/ShelfTest.java",
-                         next(src.rglob("Album.java")), albums, "tests/AlbumTest.java"])
+                         next(src.rglob("Album.java")), albums, "tests/AlbumTest.java",
+                         next(src.rglob("Bench.java")), "tests/BenchTest.java"])
+    run(tool(JDK,"java"), "-cp", tests, PKG + ".BenchTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".AlbumTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".ShelfTest")
     aapt, sign = tool(BT,"aapt2"), tool(BT,"apksigner")
@@ -46,7 +48,7 @@ def build(tmp):
     package = tmp/"base.apk"
     run(aapt, "link", "-I", JAR, "--manifest", "app/AndroidManifest.xml", tmp/"res.zip",
         "--min-sdk-version", "25", "--target-sdk-version", "28",
-        "--version-code", "3", "--version-name", "0.2.1-preview", "-o", package)
+        "--version-code", "4", "--version-name", "0.3.0-preview", "-o", package)
     compile_java(classes, [albums, *sorted(src.rglob("*.java"))], "-classpath", JAR)
     with zipfile.ZipFile(tmp/"app.jar","w") as archive:
         for f in sorted(classes.rglob("*.class")):
@@ -80,7 +82,7 @@ def build(tmp):
                     r"android.intent.category.HOME", r"android.intent.action.BOOT_COMPLETED"]:
         if re.search(pattern, dump):
             raise SystemExit("Unexpected integration or permission in preview manifest")
-    if PKG not in dump or "android.intent.category.LEANBACK_LAUNCHER" not in dump:
+    if "io.github.gavin1802.summittv.lab" not in dump or PKG + ".Home" not in dump or "android.intent.category.LEANBACK_LAUNCHER" not in dump:
         raise SystemExit("Wrong package or missing TV entry point")
     staged.replace(APK)
     print(f"Verified {APK.name} ({APK.stat().st_size} bytes)")

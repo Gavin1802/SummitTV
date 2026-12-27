@@ -43,6 +43,11 @@ public final class Home extends Activity {
     private TextView status;
     private float unit;
     private Scenery scenery;
+    private Diagnostics diagnostics;
+    private Profile savedProfile;
+    private View savedFocus;
+    private int testSlot;
+    private boolean suppressBack;
     private Weather weather;
     private Profile profile;
     private boolean resumed;
@@ -122,6 +127,7 @@ public final class Home extends Activity {
         scenery=new Scenery(this,root,profile,unit);
         for (int i=0;i<6;i++) favorites[i].setNextFocusDownId(shortcuts[i/2].getId());
         setContentView(scenery);
+        diagnostics=new Diagnostics(this,scenery);
         favorites[0].requestFocus();
         offer(getIntent());
     }
@@ -145,10 +151,19 @@ public final class Home extends Activity {
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         if (scenery==null || !resumed) return;
-        if (focused) {scenery.start();if(idleRequested){idleRequested=false;scenery.setIdle(true);}} else scenery.stop();
+        if (focused) {
+            scenery.start();
+            if(idleRequested){idleRequested=false;scenery.setIdle(true);}
+            diagnostics.onFocus();
+        } else {
+            if (diagnostics.active()) diagnostics.cancel();
+            scenery.stop();
+        }
     }
     @Override protected void onPause() {
         resumed=false;
+        diagnostics.cancel();
+        suppressBack=false;
         scenery.stop();weather.stop();wakeKey=-1;++generation;++artworkRevision;
         super.onPause();
     }
@@ -166,6 +181,7 @@ public final class Home extends Activity {
         return catalog.lookup(i, bindings.getString("slot" + i,null));
     }
     private void explain() {
+        if (savedProfile!=null) return;
         if (catalog == null) return;
         for (int i = 0; i < favorites.length; i++) {
             if (!favorites[i].hasFocus()) continue;
@@ -347,6 +363,18 @@ public final class Home extends Activity {
 
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         int key=event.getKeyCode();
+        if (key==KeyEvent.KEYCODE_BACK && suppressBack) {
+            if (event.getAction()==KeyEvent.ACTION_UP) suppressBack=false;
+            return true;
+        }
+        if (diagnostics!=null && diagnostics.active() && (key==KeyEvent.KEYCODE_BACK || key==KeyEvent.KEYCODE_MENU || !event.isSystem())) {
+            if (key==KeyEvent.KEYCODE_BACK) {
+                suppressBack=event.getAction()==KeyEvent.ACTION_DOWN;
+                diagnostics.cancel();
+                message("Benchmark cancelled");
+            }
+            return true;
+        }
         if(key==wakeKey){
             if(event.getAction()==KeyEvent.ACTION_UP)wakeKey=-1;
             return true;
@@ -361,8 +389,35 @@ public final class Home extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+    void enterTest() {
+        savedFocus=getCurrentFocus();
+        savedProfile=profile;
+        try {
+            profile=new Profile(new JSONObject().put("delay",0).put("interval",0).put("sound",false));
+        } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+        weather.start(profile);
+        scenery.reset(profile,profile.scene);
+        testSlot=0;
+        favorites[0].requestFocus();
+        progress("Preparing benchmark    ·    Back to cancel");
+    }
+    void progress(String label) { status.setText(label); }
+    void moveTestFocus() {
+        testSlot=Shelf.next(testSlot,1);
+        favorites[testSlot].requestFocus();
+    }
+    void exitTest(int scene) {
+        profile=savedProfile;
+        savedProfile=null;
+        scenery.reset(profile,scene);
+        if (resumed) weather.start(profile);
+        if (savedFocus!=null) savedFocus.requestFocus();
+        savedFocus=null;
+        explain();
+    }
+
     private void options(){
-        String[] actions={"Next scene","Idle view","Photo collection","Appearance and weather","TV settings","Reset appearance"};
+        String[] actions={"Next scene","Idle view","Photo collection","Appearance and weather","TV settings","Developer Options","Reset appearance"};
         AlertDialog options=new AlertDialog.Builder(this).setTitle("Settings").setItems(actions,(d,i)->{
             if(i==0)scenery.advance();
             else if(i==1)idleRequested=true;
@@ -371,6 +426,7 @@ public final class Home extends Activity {
                 .setMessage(profile.description()+"\n\nUse Customize on the computer to export a new profile. Weather data by Open-Meteo (CC BY 4.0).")
                 .setPositiveButton("OK",null).show();
             else if(i==4)open(new Intent(Settings.ACTION_SETTINGS),"Use the TV settings button.");
+            else if(i==5)diagnostics.menu();
             else new AlertDialog.Builder(this).setMessage("Restore the default photo, timing and sound, and remove weather?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Reset",(dlg,which)->apply("{}")).show();
         }).create();

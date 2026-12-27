@@ -33,7 +33,7 @@ final class Scenery extends FrameLayout {
     private final Runnable fadeTask=()->fade();
     private final Runnable releaseTask=()->releaseOld();
     private Profile profile;
-    private int active=-1, scene, revision;
+    private int active=-1, scene, revision, loaded;
     boolean idle;
     private boolean running;
     Scenery(Context context,View controls,Profile initial,float unit) {
@@ -67,6 +67,24 @@ final class Scenery extends FrameLayout {
         drift.setDuration(52000);
         drift.setRepeatMode(ValueAnimator.REVERSE);
         drift.setRepeatCount(ValueAnimator.INFINITE);
+    }
+    int sceneId() { return scene; }
+    int loads() { return loaded; }
+    String photoSize() {
+        if(active<0) return "Loading";
+        android.graphics.drawable.Drawable image=layers[active].getDrawable();
+        if(!(image instanceof android.graphics.drawable.BitmapDrawable)) return "Unavailable";
+        Bitmap bitmap=((android.graphics.drawable.BitmapDrawable)image).getBitmap();
+        return bitmap.getWidth()+" × "+bitmap.getHeight();
+    }
+    void reset(Profile prefs, int opening) {
+        boolean restart=running;
+        stop();
+        release();
+        loaded=0;
+        profile=prefs;
+        scene=opening;
+        if(restart) start();
     }
     void configure(Profile prefs) {
         profile=prefs;scene=prefs.scene;
@@ -134,6 +152,7 @@ final class Scenery extends FrameLayout {
                     front.bringToFront();
                     front.animate().alpha(1f).setDuration(1150).start();
                     active=next;
+                    loaded++;
                     handler.postDelayed(releaseTask,1300);
                 });
             } catch(IOException ignored) { /* Retain the last photo or dark background. */ }
