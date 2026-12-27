@@ -67,7 +67,15 @@ public final class Home extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         bindings = getSharedPreferences("bindings", MODE_PRIVATE);
-        unit = getResources().getDisplayMetrics().widthPixels / 1280f;
+        RenderMode requested=RenderMode.parse(bindings.getString("renderMode","PERFORMANCE"));
+        android.util.DisplayMetrics metrics=getResources().getDisplayMetrics();
+        android.view.Display.Mode display=getWindowManager().getDefaultDisplay().getMode();
+        RenderMode active=requested.resolve(display.getPhysicalWidth(),display.getPhysicalHeight(),
+            metrics.widthPixels,metrics.heightPixels);
+        String failure=bindings.getString("renderFailure","");
+        if(!failure.isEmpty())active=RenderMode.PERFORMANCE;
+        int layoutWidth=active.uiWidth(metrics.widthPixels);
+        unit = layoutWidth / 1280f;
         LinearLayout root = stack(LinearLayout.VERTICAL);
         profile=loadProfile();
         root.setPadding(px(62),px(42),px(62),px(44));
@@ -131,7 +139,8 @@ public final class Home extends Activity {
             tools.addView(tile,params);
         }
         root.addView(tools);
-        scenery=new Scenery(this,root,profile,unit,displayFace);
+        scenery=new Scenery(this,root,profile,unit,displayFace,requested,active,layoutWidth);
+        if(!failure.isEmpty())scenery.fallback=failure;
         for (int i=0;i<6;i++) favorites[i].setNextFocusDownId(shortcuts[i/2].getId());
         setContentView(scenery);
         diagnostics=new Diagnostics(this,scenery);
@@ -346,8 +355,9 @@ public final class Home extends Activity {
                     if(info==null||info.activityInfo==null)return;
                     Drawable art=info.activityInfo.loadBanner(getPackageManager());
                     if(art==null || art.getIntrinsicWidth()<art.getIntrinsicHeight()*1.45f) return;
-                    Bitmap image=Bitmap.createBitmap(384,216,Bitmap.Config.ARGB_8888);
-                    art.setBounds(0,0,384,216);
+                    int width=unit>1.5f?576:384;
+                    Bitmap image=Bitmap.createBitmap(width,width*9/16,Bitmap.Config.ARGB_8888);
+                    art.setBounds(0,0,image.getWidth(),image.getHeight());
                     art.draw(new Canvas(image));
                     runOnUiThread(()->{
                         if(request!=artworkRevision||isDestroyed()||!resumed)return;
@@ -421,6 +431,18 @@ public final class Home extends Activity {
         if (savedFocus!=null) savedFocus.requestFocus();
         savedFocus=null;
         explain();
+    }
+
+    void selectMode(RenderMode mode) {
+        bindings.edit().remove("renderFailure").putString("renderMode",mode.name()).apply();
+        recreate();
+    }
+
+    void recoverRenderer(String reason) {
+        if(isFinishing() || isDestroyed())return;
+        bindings.edit().putString("renderFailure",reason).apply();
+        message(reason+" · Returning to Performance. Select a mode to retry.");
+        recreate();
     }
 
     private void options(){

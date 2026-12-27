@@ -17,7 +17,19 @@ final class Bench {
     static final class Samples {
         private long[] durations = new long[512];
         int size, missedReports, overBudget;
-        long peakHeap;
+        long peakPhotos;
+        volatile long peakHeap;
+        volatile long peakPss;
+        private int posts;
+        private long maxPostNs;
+        void samplePhotos(long bytes) { peakPhotos=Math.max(peakPhotos,bytes); }
+        void samplePss(long bytes) { peakPss=Math.max(peakPss,bytes); }
+        synchronized void surfacePost(long durationNs) {
+            posts++;
+            maxPostNs=Math.max(maxPostNs,durationNs);
+        }
+        synchronized int postCount() { return posts; }
+        synchronized long maxPost() { return maxPostNs; }
         void record(long ns, int missed, double hz) {
             missedReports += missed;
             if (ns < 0) return;
@@ -25,7 +37,7 @@ final class Bench {
             durations[size++] = ns;
             if (hz > 0 && ns > Math.round(1e9 / hz)) overBudget++;
         }
-        void sampleHeap(long bytes) { peakHeap = Math.max(peakHeap, bytes); }
+        synchronized void sampleHeap(long bytes) { peakHeap = Math.max(peakHeap, bytes); }
         long percentile(int p) {
             if (size == 0) return -1;
             long[] sorted = Arrays.copyOf(durations, size);

@@ -1,6 +1,6 @@
 """Build and verify the preview with Python 3.9+, JDK 17 and Android SDK tools."""
 import os
-from catalog import SCENES, java_catalog
+from catalog import SCENES, COLLECTIONS, java_catalog
 from pathlib import Path
 import re
 import subprocess
@@ -15,7 +15,7 @@ JAR = SDK / "platforms/android-25/android.jar"
 BT = SDK / "build-tools/34.0.0"
 WIN = os.name == "nt"
 PKG = "io.github.gavin1802.summittv.preview"
-APK = ROOT / "build/SummitTV-0.3.1-probe.apk"
+APK = ROOT / "build/SummitTV-0.3.1-preview.apk"
 KEY = ROOT / "local/preview.jks"
 
 def tool(folder, name):
@@ -41,9 +41,11 @@ def build(tmp):
                          next(src.rglob("Album.java")), albums, "tests/AlbumTest.java",
                          next(src.rglob("SpotlightMotion.java")), "tests/SpotlightMotionTest.java",
                          next(src.rglob("ProbeResult.java")), "tests/ProbeResultTest.java",
+                         next(src.rglob("RenderMode.java")), "tests/RenderModeTest.java",
                          next(src.rglob("Bench.java")), "tests/BenchTest.java"])
     run(tool(JDK,"java"), "-cp", tests, PKG + ".SpotlightMotionTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".ProbeResultTest")
+    run(tool(JDK,"java"), "-cp", tests, PKG + ".RenderModeTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".BenchTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".AlbumTest")
     run(tool(JDK,"java"), "-cp", tests, PKG + ".ShelfTest")
@@ -52,7 +54,7 @@ def build(tmp):
     package = tmp/"base.apk"
     run(aapt, "link", "-I", JAR, "--manifest", "app/AndroidManifest.xml", tmp/"res.zip",
         "--min-sdk-version", "25", "--target-sdk-version", "28",
-        "--version-code", "6", "--version-name", "0.3.1-probe", "-o", package)
+        "--version-code", "7", "--version-name", "0.3.1-preview", "-o", package)
     compile_java(classes, [albums, *sorted(src.rglob("*.java"))], "-classpath", JAR)
     with zipfile.ZipFile(tmp/"app.jar","w") as archive:
         for f in sorted(classes.rglob("*.class")):
@@ -63,6 +65,13 @@ def build(tmp):
         archive.write(tmp/"classes.dex","classes.dex")
         for i,row in enumerate(SCENES):
             archive.write(ROOT/"scenes"/(row[0]+".webp"),f"assets/scenes/{i}.webp")
+        for i in COLLECTIONS["uhd"]["order"]:
+            image = ROOT/"scenes"/"uhd"/(SCENES[i][0]+".webp")
+            with image.open("rb") as source:
+                header = source.read(30)
+            if (header[8:16] != b"WEBPVP8 " or header[26:30] != b"\x00\x0f\x70\x08"):
+                raise ValueError(f"Expected a 3840x2160 VP8 WebP: {image.name}")
+            archive.write(image, f"assets/uhd/{i}.webp")
         for name in ("Manrope_700Bold.ttf", "OFL.txt"):
             archive.write(ROOT/"third_party"/"manrope"/name, f"assets/fonts/{name}")
         archive.write("scenes/CREDITS.md","assets/CREDITS.md")

@@ -29,3 +29,20 @@ for change in [dict(workload='new'),dict(hz=120),dict(timestamp=1),dict(view='4K
         continue
     raise AssertionError(change)
 print('CSV, missing samples, duplicate reports and incompatible comparisons passed.')
+
+trial.update(requestedMode='ULTRA',activeMode='BALANCED')
+trial['stages'][3].update(sampledPssBytes=195*1048576,peakPhotoBytes=66355200,surfacePosts=488)
+out=io.StringIO()
+compare(baseline,trial,out)
+rows=list(csv.DictReader(io.StringIO(out.getvalue())))
+assert rows[0]['after_requested']=='ULTRA' and rows[0]['after_active']=='BALANCED'
+assert rows[0]['before_active']=='legacy' and rows[0]['after_PSS_MiB']==''
+assert rows[3]['after_PSS_MiB']=='195.0' and rows[3]['after_photos_MiB']=='63.28'
+assert rows[3]['after_surface_posts']=='488' and rows[3]['quality']=='window only' and rows[3]['change_ms']==''
+try:
+    compare(baseline,{**trial,'renderInvalid':True},io.StringIO())
+except ValueError:
+    pass
+else:
+    raise AssertionError('Compared incomplete renderer')
+print('Legacy, fallback, memory and separate surface comparisons passed.')

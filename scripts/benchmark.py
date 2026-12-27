@@ -27,7 +27,7 @@ def collect(serial, output):
     report = read_report(data)
     with output.open('xb') as target:
         target.write(data)
-    print('Saved', report['version'], report['device'], 'to', output)
+    print('Saved', report['version'], report['device'], report.get('activeMode','legacy'), 'to', output)
 
 
 def compare(a, b, out):
@@ -37,19 +37,35 @@ def compare(a, b, out):
     if a['timestamp'] == b['timestamp']:
         raise ValueError('Same run twice. Collect a new run before comparing.')
     for report in (a, b):
+        if report.get("renderInvalid"):
+            raise ValueError("Renderer changed or 4K path incomplete. Repeat the benchmark.")
         if report['endRateChanged'] or report['loadedPhotos'] != 11 or report['hz'] <= 0:
             raise ValueError('Refresh rate or photo count invalid. Repeat the benchmark.')
     writer = csv.writer(out)
     writer.writerow(['stage','before_p95_ms','after_p95_ms','change_ms',
-                     'before_over_pct','after_over_pct','before_heap_MiB','after_heap_MiB','quality'])
+                     'before_over_pct','after_over_pct','before_heap_MiB','after_heap_MiB',
+                     'before_requested','after_requested','before_active','after_active',
+                     'before_PSS_MiB','after_PSS_MiB','before_photos_MiB','after_photos_MiB',
+                     'before_surface_posts','after_surface_posts','quality'])
     for old, new in zip(a['stages'], b['stages']):
-        if any(r['frames'] <= 0 or r['missedReports'] or r['p95Ns'] is None for r in (old,new)):
-            writer.writerow([old['stage']] + ['']*7 + ['incomplete'])
-            continue
-        writer.writerow([old['stage'], round(old['p95Ns']/1e6,3), round(new['p95Ns']/1e6,3),
-                         round((new['p95Ns']-old['p95Ns'])/1e6,3),
-                         *[round(100*r['overBudget']/r['frames'],2) for r in (old,new)],
-                         *[round(r['sampledHeapBytes']/1048576,2) for r in (old,new)], 'ok'])
+        pair = (old,new)
+        incomplete = any(r['frames'] <= 0 or r['missedReports'] or r['p95Ns'] is None for r in pair)
+        surface_only = old['stage'] in ('WALLPAPERS','IDLE','WAKE') and any(
+            r.get('activeMode')=='BALANCED' for r in (a,b))
+        # FrameMetrics covers the app window only. Never label a separate surface as faster.
+        if incomplete:
+            timing = ['']*5
+        else:
+            timing = [round(old['p95Ns']/1e6,3), round(new['p95Ns']/1e6,3),
+                      '' if surface_only else round((new['p95Ns']-old['p95Ns'])/1e6,3),
+                      *[round(100*r['overBudget']/r['frames'],2) for r in pair]]
+        quality = 'incomplete' if incomplete else 'window only' if surface_only else 'ok'
+        writer.writerow([old['stage'], *timing,
+                         *[round(r['sampledHeapBytes']/1048576,2) for r in pair],
+                         *[r.get(key,'legacy') for key in ('requestedMode','activeMode') for r in (a,b)],
+                         *[round(r[key]/1048576,2) if r.get(key) is not None else ''
+                           for key in ('sampledPssBytes','peakPhotoBytes') for r in pair],
+                         *[r.get('surfacePosts','') for r in pair], quality])
 
 
 if __name__ == '__main__':

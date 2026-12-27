@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 0.3.0 | Visible Developer Options, app pixel test and [repeatable benchmark](benchmark.md) | Establish the first instrumented 1080p baseline. |
 | 0.3.0-motion | Keep Manrope Bold, immediate focus and the interruptible 140 ms Spotlight blend. | [Two 1080p runs](benchmark.md#compare-the-motion-preview) and manual navigation feedback. |
-| 0.3.1 | Test [4K surface allocation](rendering.md) first. Follow with original 4K assets and experimental Balanced and Ultra rendering. | Compare the app and surface charts, then run the same workload in each implemented mode. Inspect physical detail before selecting a default. |
+| 0.3.1 | Test [Performance, Balanced and Ultra](rendering.md), 14 original-resolution 4K crops and memory reports. | Compare the app and surface charts, then run the same workload in each implemented mode. Inspect physical detail before selecting a default. |
 | 0.3.2 | Add subtle controller artwork to the two HDMI favorites. Tune depth, focus motion and memory separately. | Compare one change at a time with the same images and rendering mode. |
 | 0.3.3 | Restyle Settings to match the shelf. | Check readability from the couch and focus restoration after closing each section. |
 | 0.4 | Paired PC collection manager | Create, rename, reorder and delete personal collections, upload photos and eventually video, preview and apply changes to the TV. Test offline playback and interrupted uploads. |

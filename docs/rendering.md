@@ -2,17 +2,23 @@
 
 **First hardware test · January 5, 2027 · Hisense 75U65SFC Pro**
 
-Aim for native 4K detail and smooth 60 fps transitions with immediate remote response. Static scenes should redraw only when needed. The current preview uses 1080p SDR photos and the app window Fire OS provides. The modes below are design targets. No mode selector or native 4K output has been verified on this TV.
+Open **Settings → Developer Options → Rendering mode**. A change restarts the shelf and saves the request locally, independently of the PC profile. **Device and rendering** shows the active path, including any fallback. No mode changes the system display settings.
 
-| Mode | Tiles, text and clock | Background and idle view | Approach |
+| Mode | Controls | Photos | 0.3.1 preview behavior |
 | --- | --- | --- | --- |
-| Performance | 1080p | 1080p | Use standard Android views as the baseline and fallback. |
-| Balanced | 1080p | 4K | Test a separate full-resolution SurfaceView behind the controls. |
-| Ultra | 4K | 4K | Test native app rendering first. If needed, try drawing the entire scene into a 4K surface with OpenGL ES. |
+| Performance (default) | Up to 1080p | 1080p | Standard Android image views with a capped shelf layer on large windows. |
+| Balanced | Up to 1080p | Up to 4K | Request a fixed 3840 × 2160 SurfaceView behind the controls. Draw on a separate thread when photos change or move. |
+| Ultra | Up to 4K | Up to 4K | Use native views when both the display and app allow a 3840 × 2160 layout. Otherwise request Balanced. |
+
+Select **Settings → Photo collection → 4K selects** for the 14 scenes with both sizes. Other collections mix resolutions. The controls in this table are the SummitTV shelf, including Spotlight and the clock. Dialogs follow the OS. Banner detail depends on each installed app. Performance caps the shelf and photo sources even when Android composites the window at 4K.
+
+If the 4K canvas fails or a high-resolution decode fails, the app returns to Performance and keeps the reason until you select a mode again. A runtime fallback can interrupt a benchmark. A missing 4K asset variant uses the existing HD photo without changing modes.
 
 1080p means 1920 × 1080. 4K means 3840 × 2160. A 4K panel can upscale a lower-resolution home screen. Neither 4K video playback nor a 4K emulator proves that Fire OS preserves fine detail in a launcher. See [Amazon’s UI canvas guidance](https://developer.amazon.com/docs/fire-tv/display-and-layout) and [Android’s full-resolution surface guidance](https://developer.android.com/reference/android/view/Display.Mode).
 
-## 0.3.1-probe
+## Static detail checks
+
+The initial Android 11 emulator probe reported a 1920 × 1080 display and app with a 3840 × 2160 buffer. The one-pixel stripes merged into gray. This verifies allocation in the probe on that emulator. The hardware-accelerated Balanced photo path and native Ultra window require separate checks.
 
 In **Settings → Developer Options**, open **Pixel detail test** for the normal app canvas. Press Back, then open **4K surface test**. It requests one fixed 3840 × 2160 SurfaceView and draws the same chart directly into its buffer. The header reports the active display mode, the view size and the actual drawing canvas. Save a screenshot of this header even if the test reports a smaller buffer or an error. Back closes the test. No display settings or benchmark reports change.
 

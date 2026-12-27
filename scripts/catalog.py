@@ -29,6 +29,6 @@ def java_catalog(path, package):
         order = ", ".join(str(i) for i in album["order"])
         lines.append("        new Album(%s, %s, %s)," % (
             json.dumps(key), json.dumps(album["title"]), order))
-    lines += ["    };", "}"]
+    lines += ["    };", "    static final Album UHD = ALL[%d];" % list(COLLECTIONS).index("uhd"), "}"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path

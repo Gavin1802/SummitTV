@@ -35,6 +35,7 @@ const collections = {
   "cities":{"title":"City lights","order":[16,19,23,21,1,25,9]},
   "sky":{"title":"Night sky","order":[17,20,24,26,27]},
   "dusk":{"title":"Dusk & silhouettes","order":[18,6,22,27,2,26]},
+  "uhd":{"title":"4K selects","order":[16,17,19,18,21,22,1,24,25,27,15,2,9,6]},
   "all":{"title":"All photos","order":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]}
 };
 const sourceFor = index => '../scenes/' + scenes[index][0] + '.webp';

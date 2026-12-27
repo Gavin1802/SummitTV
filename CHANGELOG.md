@@ -1,10 +1,17 @@
 # Changes
 
+## 0.3.1-preview · SummitTV Lab
+
+- Add persistent Performance, experimental Balanced and conditional native Ultra under Developer Options. Report the requested and active modes separately.
+- Include 14 full-resolution 4K photo crops, an offline 4K selects collection and HD variants for every scene. Retain the existing Spotlight timing and font.
+- Report sampled process memory, decoded photo memory and separate surface posts. Keep the existing benchmark workload and legacy JSON comparison.
+- Add an isolated Android TV API 30 x86 Windows setup kit. Physical resolution, frame pacing and device-specific compatibility still require TV tests.
+
 ## 0.3.1-probe · SummitTV Lab
 
 - Add a temporary 4K surface test under Developer Options. Compare the same stripe chart in the app window and in a separate drawing buffer.
 - Keep the Motion home screen, 1080p photo collection and benchmark unchanged. Experimental rendering modes remain in development.
-- Record the two emulator runs and the controller artwork plan for 0.3.2. The surface test awaits Android runtime verification.
+- Record the two emulator runs and the controller artwork plan for 0.3.2. The Android 11 emulator allocated the requested 4K test buffer on a 1080p display.
 
 ## 0.3.0-motion · SummitTV Lab
 

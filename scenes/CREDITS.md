@@ -1,6 +1,6 @@
 # Scene photography
 
-The bundled WebP files are 1920 × 1080 display crops. Files marked CC0 are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the [Burst Creative Commons license](https://www.shopify.com/stock-photos/licenses/creative-commons) for the Shopify photographs. Photographs credited to the US Fish and Wildlife Service or the National Park Service (NPS) are public domain in the US.
+The main WebP files are 1920 × 1080 display crops. Matching files under `uhd/` use the same author and license listed below. Files marked CC0 are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the [Burst Creative Commons license](https://www.shopify.com/stock-photos/licenses/creative-commons) for the Shopify photographs. Photographs credited to the US Fish and Wildlife Service or the National Park Service (NPS) are public domain in the US.
 
 | Asset | Subject and original | Credit | Terms |
 | --- | --- | --- | --- |
@@ -32,3 +32,25 @@ The bundled WebP files are 1920 × 1080 display crops. Files marked CC0 are dedi
 | toronto.webp | [Toronto reflections](https://www.shopify.com/stock-photos/photos/city-lights-night-toronto) | Andrew Gosine | CC0 |
 | joshua-tree.webp | [Joshua Tree at night](https://commons.wikimedia.org/wiki/File:Stars_and_Milky_Way_above_a_Joshua_tree_%2853433928626%29.jpg) | Joshua Tree National Park, NPS | Public domain |
 | arches.webp | [Stars over Arches](https://commons.wikimedia.org/wiki/File:Milky_Way_over_the_Garden_of_Eden_%28d3702c4c-1dd8-b71b-0b40-a2c1c60fb98c%29.jpg) | Chris Wonderly, NPS | Public domain |
+
+
+## 4K selects
+
+Each UHD WebP is a 3840 × 2160 center crop made from the original photograph linked above. Auto-orient, fit to cover, crop, convert to sRGB and encode WebP at quality 90. No HD preview was enlarged.
+
+| Asset stem | Original pixels |
+| --- | ---: |
+| marina-bay | 7944 × 2636 |
+| milky-way | 5559 × 3706 |
+| tokyo | 5395 × 3597 |
+| silhouette | 3840 × 2160 |
+| golden-gate | 5472 × 3648 |
+| amber | 4488 × 2992 |
+| cityB8 | 5472 × 3648 |
+| red-moon | 3984 × 2656 |
+| toronto | 5472 × 3648 |
+| arches | 7360 × 4912 |
+| mtn1 | 4608 × 3456 |
+| sunsetB3 | 4973 × 3315 |
+| cityB2 | 5940 × 3342 |
+| sunsetB7 | 4896 × 3264 |

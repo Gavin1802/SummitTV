@@ -4,6 +4,10 @@ import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Build;
+import android.os.Debug;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -35,6 +39,9 @@ final class Diagnostics {
     private int initialScene;
     private final File file;
     private String last;
+    private volatile Bench.Samples current;
+    private ScheduledExecutorService memorySampler;
+    private RenderMode startedMode;
 
     Diagnostics(Home owner, Scenery view) {
         home = owner;
@@ -59,17 +66,35 @@ final class Diagnostics {
         new AlertDialog.Builder(home).setTitle(title).setMessage(value)
             .setPositiveButton("Close",null).show();
     }
+    private String modeLabel() {
+        return scenery.requested==scenery.mode ? scenery.mode.title :
+            scenery.requested.title+" → "+scenery.mode.title;
+    }
+    private void renderMenu() {
+        String[] labels={"Performance   ·   1080p photos and controls",
+            "Balanced   ·   4K surface, 1080p controls",
+            "Ultra   ·   native 4K window or Balanced"};
+        new AlertDialog.Builder(home).setTitle("Rendering mode   ·   "+scenery.mode.title+" active")
+            .setSingleChoiceItems(labels,scenery.requested.ordinal(),(dialog,index)->{
+                dialog.dismiss();
+                RenderMode choice=RenderMode.values()[index];
+                if(choice!=scenery.requested || choice!=scenery.mode)home.selectMode(choice);
+            }).setNegativeButton("Cancel",null).show();
+    }
+
     void menu() {
         new AlertDialog.Builder(home).setTitle("Developer Options")
             .setItems(new String[]{"Device and rendering", "Run benchmark  ·  ~2 min 40 s",
-                "Last result this session", "Pixel detail test", "4K surface test"}, (d,i)->{
+                "Last result this session", "Pixel detail test", "4K surface test",
+                "Rendering mode   ·   "+modeLabel()}, (d,i)->{
                 if (i==0) info();
+                else if (i==5) renderMenu();
                 else if (i==4) SurfaceProbe.show(home);
                 else if (i==3) PixelTest.show(home);
                 else if (i==2) show("Last benchmark",last==null?"No completed run this session.":last);
                 else new AlertDialog.Builder(home).setTitle("Run benchmark?")
                     .setMessage("Moves focus, changes photos and tests idle motion. Back cancels. "
-                        +"No apps or inputs will open. A completed run replaces the local report.")
+                        +"Mode   "+modeLabel()+". No apps or inputs will open. A completed run replaces the local report.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Start",(dialog,which)->{
                         pending=true;
                         timer.post(this::onFocus);
@@ -84,8 +109,11 @@ final class Diagnostics {
             "\n"+Build.MANUFACTURER+" "+Build.MODEL+"   ·   "+Build.HARDWARE+
             "\nDisplay mode   "+display()+"   ·   "+mode().getRefreshRate()+" Hz"+
             "\nApp view   "+window()+"   ·   "+scenery.getResources().getDisplayMetrics().densityDpi+" dpi"+
-            "\nDecoded photo   "+scenery.photoSize()+
-            "\nStandard Android views   ·   "+(scenery.isHardwareAccelerated()?"Accelerated":"Software")+
+            "\nMode   "+modeLabel()+"   ·   Controls   "+scenery.uiSize()+
+            "\nPhoto surface   "+scenery.buffer()+
+            "\nDecoded photo   "+scenery.photoSize()+"   ·   "+mib(scenery.bitmapBytes())+" MiB held"+
+            (scenery.fallback.isEmpty()?"":"\n"+scenery.fallback)+
+            "\nApp drawing   ·   "+(scenery.isHardwareAccelerated()?"Accelerated":"Software")+
             "\nRAM available / total   "+mib(memory.availMem)+" / "+mib(memory.totalMem)+" MiB"+
             "\nJava heap used / limit   "+mib(heap())+" / "+mib(Runtime.getRuntime().maxMemory())+
             " MiB\n\nThese dimensions alone cannot verify native panel detail.");
@@ -97,6 +125,7 @@ final class Diagnostics {
         pending=false;
         running=true;
         initialScene=scenery.sceneId();
+        startedMode=scenery.mode;
         home.enterTest();
         samples=new Bench.Samples[stages.length];
         for (int i=0;i<samples.length;i++) samples[i]=new Bench.Samples();
@@ -107,6 +136,16 @@ final class Diagnostics {
     private void begin() {
         if (!running) return;
         started=SystemClock.elapsedRealtime();
+        memorySampler=Executors.newSingleThreadScheduledExecutor();
+        memorySampler.scheduleWithFixedDelay(()->{
+            Bench.Samples s=current;
+            if(s==null)return;
+            s.sampleHeap(heap());
+            try {
+                long pss=Debug.getPss()*1024L;
+                if(current==s && pss>0)s.samplePss(pss);
+            } catch(RuntimeException ignored) { /* Some firmware restricts process stats. */ }
+        },100,1000,TimeUnit.MILLISECONDS);
         listener=(w,frame,lost)->{
             if (running && stage<samples.length)
                 samples[stage].record(frame.getMetric(FrameMetrics.TOTAL_DURATION),lost,hz);
@@ -121,7 +160,11 @@ final class Diagnostics {
             if (++stage==stages.length) { finish(); return; }
         }
         Bench.Stage phase=stages[stage];
-        if (step==0) home.progress(phase.name()+"    "+(stage+1)+" / "+stages.length+"    ·    Back to cancel");
+        if (step==0) {
+            current=samples[stage];
+            scenery.measureStage(current);
+            home.progress(scenery.mode.title+"   ·   "+phase.name()+"    "+(stage+1)+" / "+stages.length+"    ·    Back to cancel");
+        }
         switch (phase) {
             case IDLE: scenery.setIdle(true); break;
             case WAKE: scenery.setIdle(false); break;
@@ -138,6 +181,9 @@ final class Diagnostics {
         timer.removeCallbacksAndMessages(null);
         if (!running) return;
         running=false;
+        current=null;
+        scenery.measureStage(null);
+        if(memorySampler!=null){memorySampler.shutdownNow();memorySampler=null;}
         if (listener!=null) {
             home.getWindow().removeOnFrameMetricsAvailableListener(listener);
             listener=null;
@@ -149,10 +195,21 @@ final class Diagnostics {
         last=null;
         long elapsed=SystemClock.elapsedRealtime()-started;
         boolean changed=hz!=mode().getRefreshRate();
-        int loads=scenery.loads();
+        int loads=scenery.loads(), uhd=scenery.uhdLoads();
+        String buffer=scenery.buffer(), controls=scenery.uiSize(), finalPhoto=scenery.photoSize();
+        String label=modeLabel(), activeMode=scenery.mode.name(), reason=scenery.fallback;
+        boolean invalid=startedMode!=scenery.mode || "Unconfirmed".equals(buffer)
+            || (scenery.mode!=RenderMode.PERFORMANCE && uhd!=8);
+        long maxPss=0, maxPhotos=0;
+        for(Bench.Samples s:samples) {
+            maxPss=Math.max(maxPss,s.peakPss);
+            maxPhotos=Math.max(maxPhotos,s.peakPhotos);
+        }
         cancel();
         try {
-            StringBuilder summary=new StringBuilder("P95 frame time  ·  frames over budget\n");
+            StringBuilder summary=new StringBuilder(label+"   ·   4K photos "+uhd+"/"+loads+
+                "\nPeak sampled PSS "+(maxPss==0?"n/a":mib(maxPss)+" MiB")+"   ·   Photos "+mib(maxPhotos)+" MiB"+
+                "\nWindow P95   ·   over budget / frames\n");
             JSONArray rows=new JSONArray();
             for(int i=0;i<samples.length;i++){
                 Bench.Samples s=samples[i];
@@ -160,16 +217,23 @@ final class Diagnostics {
                 summary.append("\n").append(stages[i].name()).append("   ");
                 if (s.size==0) summary.append("No frames reported");
                 else summary.append(String.format(Locale.US,"%.1f ms   ·   %d/%d",p95/1e6,s.overBudget,s.size));
+                if(s.postCount()>0) summary.append("  ·  ").append(s.postCount()).append(" posts");
                 if(s.missedReports>0)summary.append("   (incomplete)");
                 rows.put(new JSONObject().put("stage",stages[i].name()).put("frames",s.size)
                     .put("missedReports",s.missedReports).put("overBudget",s.overBudget)
                     .put("p95Ns",s.size==0?JSONObject.NULL:p95)
                     .put("p50Ns",s.size==0?JSONObject.NULL:s.percentile(50))
-                    .put("sampledHeapBytes",s.peakHeap));
+                    .put("sampledHeapBytes",s.peakHeap)
+                    .put("sampledPssBytes",s.peakPss>0?s.peakPss:JSONObject.NULL)
+                    .put("peakPhotoBytes",s.peakPhotos).put("surfacePosts",s.postCount())
+                    .put("maxSurfacePostNs",s.maxPost()));
             }
-            if (changed || loads!=11) summary.append("\nCheck run conditions before comparing.");
+            if (invalid || changed || loads!=11) summary.append("\nCheck run conditions before comparing.");
             JSONObject report=new JSONObject().put("workload",Bench.ID).put("version",version())
                 .put("device",Build.MANUFACTURER+" "+Build.MODEL).put("api",Build.VERSION.SDK_INT)
+                .put("requestedMode",scenery.requested.name()).put("activeMode",activeMode)
+                .put("renderInvalid",invalid).put("fallback",reason).put("controls",controls)
+                .put("photoSurface",buffer).put("finalPhoto",finalPhoto).put("uhdPhotos",uhd)
                 .put("display",display()).put("view",window()).put("hz",hz)
                 .put("endRateChanged",changed).put("loadedPhotos",loads).put("elapsedMs",elapsed)
                 .put("timestamp",System.currentTimeMillis()).put("stages",rows);

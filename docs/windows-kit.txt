@@ -1,0 +1,55 @@
+SummitTV Lab 0.3.1   |   Windows 11 test kit
+
+1. Extract the entire ZIP. Close your 1080p emulator to free resources.
+2. Double-click Start-SummitTV-4K.cmd from the extracted folder.
+3. Allow the TV to boot. Respond to any emulator prompts on screen.
+4. Open Settings > Developer Options > Rendering mode in SummitTV Lab.
+   Choose Ultra. The app restarts. Open Device and rendering in the same
+   menu and take a screenshot. The display, app, controls and decoded
+   opening photo should each read 3840 x 2160 for a native Ultra test.
+5. In Settings > Photo collection choose 4K selects. Try Next scene, rapid
+   navigation, Idle view and waking with an arrow. Then try Balanced and
+   Performance. Keep the same emulator when comparing performance.
+
+What the launcher does
+  Uses your installed Android 11 TV x86 system image and SDK tools.
+  Creates SummitTV_4K with its own data, 3840 x 2160, 640 dpi, four CPU
+  cores, 2 GB of RAM, 192 MB VM heap, automatic graphics and 8 GB storage.
+  It does not download software or change the original emulator.
+  On reruns it reuses only a profile it recognizes. Installation is scoped
+  to the running SummitTV_4K. If setup times out, let it finish booting
+  before rerunning. Keep the included files together.
+  The included APK can also update the earlier Lab preview on the 1080p
+  emulator. Install it there manually if you want to compare both displays.
+
+If setup does not run
+  No administrator access is needed. If local policy blocks PowerShell,
+  leave it in place. In Android Studio Device Manager create a NEW TV
+  device. Choose a 4K Television profile or clone a TV hardware profile
+  with 3840 x 2160 resolution. Choose Android TV API 30 x86, name the new
+  device SummitTV_4K_Manual and launch it. Drag the APK onto that emulator.
+  A manual profile can be used independently of the launcher.
+  If SDK Manager shows the tools in a different folder, run in PowerShell
+  from this extracted folder with your actual Android SDK path
+    .\New-SummitTV4K.ps1 -Sdk 'D:\Android\Sdk'
+  Close any warning dialog on the emulator before retrying a stalled
+  install. Keep Play Protect enabled. Check the exact error if it fails.
+
+Reading the results
+  Performance starts by default. Ultra falls back to Balanced on a smaller
+  display or app window. Balanced requests a separate 4K photo surface.
+  If a renderer fails, Lab can return to Performance. Re-select to retry.
+  Scaling the emulator window can obscure fine detail. Only the physical
+  TV can confirm how its panel displays the image.
+
+Optional benchmark
+  Run Settings > Developer Options > Run benchmark once per active mode.
+  Save each results screen before the next run. For the detailed report,
+  run the following from the extracted folder in PowerShell with Python
+  3.9+ installed. Replace emulator-5554 with the serial printed at setup
+  and use a different output filename for each run.
+    py benchmark.py collect emulator-5554 performance.json
+    py benchmark.py collect emulator-5554 balanced.json
+    py benchmark.py compare performance.json balanced.json > comparison.csv
+  Window frame timings do not include the separate Balanced surface.
+  See the GitHub rendering guide and benchmark notes for limitations.

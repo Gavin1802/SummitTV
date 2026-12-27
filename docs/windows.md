@@ -19,6 +19,15 @@ Use one virtual TV for the first run. A physical TV, app subscriptions and a sig
 3. On the welcome screen choose **More Actions → Virtual Device Manager**. In a project use **View → Tool Windows → Device Manager**. Select **+ → Create Virtual Device → TV** and a 1080p profile. On an Intel laptop, prefer **Android TV, Android 11, API 30, x86**. Google lists it as Android TV Intel x86 Atom System Image. Check the available images if it is missing from Recommended. Another supported TV image at API 25 or higher can exercise basic navigation. Record the API and leave graphics on Automatic.
 4. Finish setup and start the device with its play button. Wait for the TV home screen to respond. [Drag the signed APK](https://developer.android.com/studio/run/emulator-install-add-files) onto the display, then open **SummitTV Lab** from Apps. The APK shows titles for missing apps or banners. Unassigned inputs and no HDMI ports are expected in an emulator.
 
+## Second emulator for 4K
+
+The test kit creates **SummitTV_4K** alongside your existing AVD. It uses Android TV API 30 x86 from SDK Manager, 3840 × 2160, 640 dpi, 4 cores, 2 GB RAM, 192 MB heap, 8 GB data storage and automatic graphics. It requires the exact installed system image, Emulator and Platform-Tools. It does not clone accounts, userdata, snapshots or saved settings. Close the 1080p device for comparable runs.
+
+1. Extract the entire Windows ZIP to a writable local folder. Double-click **Start-SummitTV-4K.cmd**. The [PowerShell helper](../scripts/New-SummitTV4K.ps1) registers a fresh device in your AVD home, waits for boot and targets only that emulator by name. Reruns reuse its data. An unrelated or partial profile with the same name stops setup.
+2. For a custom location or configuration only, use `./New-SummitTV4K.ps1 -Sdk 'D:\Android\Sdk' -ConfigureOnly` from the extracted folder in PowerShell. Refresh Device Manager to see the device. Use a different manual AVD name if local policy blocks scripts. See [the kit instructions](windows-kit.txt).
+3. Open **Settings → Developer Options → Rendering mode**. Choose Ultra. After the shelf restarts open **Device and rendering**. Record display, app, controls, photo and active mode. If the window is smaller than 4K, expect Ultra → Balanced. Keep the existing 1080p AVD unchanged.
+4. Try **Settings → Photo collection → 4K selects**, then Next scene and Idle view. Compare all available modes on the same AVD with [the benchmark](benchmark.md). Verify details on the physical TV separately.
+
 ### First five checks
 
 | Action | Expected result |
@@ -41,7 +50,7 @@ Use these PowerShell commands if drag and drop fails or the app is missing from 
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 & $adb devices
 $serial = 'emulator-5554'
-$apk = Join-Path $env:USERPROFILE 'Downloads\SummitTV-0.3.1-probe.apk'
+$apk = Join-Path $env:USERPROFILE 'Downloads\SummitTV-0.3.1-preview.apk'
 & $adb -s $serial install -r $apk
 & $adb -s $serial shell am start -W -n io.github.gavin1802.summittv.lab/io.github.gavin1802.summittv.preview.Home
 ```
