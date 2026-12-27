@@ -69,6 +69,8 @@ Expect Success, then a visible row. Assign the console and PC to their physical 
 
 ## 4. Benchmark
 
+Complete the [rendering checklist](rendering.md) on the physical TV. Record results for Performance, Balanced and Ultra as each becomes available.
+
 Use identical display settings and installed apps. Record the test APK digest and source revision. Run once to warm caches. Perform five trials of 20 left/right moves, five app round trips, then 60 seconds untouched. Use a fixed camera at 120 fps or better to measure from button press to visible focus and from Home to usable screen. Keep raw observations. Report sample count, median and 95th percentile. ADB activity time measures a different interval.
 
 ```powershell
