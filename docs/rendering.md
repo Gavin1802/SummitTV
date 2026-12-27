@@ -18,7 +18,9 @@ If the 4K canvas fails or a high-resolution decode fails, the app returns to Per
 
 ## Static detail checks
 
-The initial Android 11 emulator probe reported a 1920 × 1080 display and app with a 3840 × 2160 buffer. The one-pixel stripes merged into gray. This verifies allocation in the probe on that emulator. The hardware-accelerated Balanced photo path and native Ultra window require separate checks.
+The original Android 11 emulator had a 1080p display and app window. The one-pixel stripes in its 4K test buffer merged into gray.
+
+On the separate API 30 x86 4K emulator, 0.3.1 reported a 3840 × 2160 display and a 1920 × 1080 app window at 320 dpi. Choosing Ultra activated Balanced. The decoded skyline and photo surface both measured 3840 × 2160. Android’s SurfaceFlinger confirmed the active 4K buffer. The controls stayed at 1080p. Native Ultra, frame pacing on hardware and physical panel detail remain unverified.
 
 In **Settings → Developer Options**, open **Pixel detail test** for the normal app canvas. Press Back, then open **4K surface test**. It requests one fixed 3840 × 2160 SurfaceView and draws the same chart directly into its buffer. The header reports the active display mode, the view size and the actual drawing canvas. Save a screenshot of this header even if the test reports a smaller buffer or an error. Back closes the test. No display settings or benchmark reports change.
 

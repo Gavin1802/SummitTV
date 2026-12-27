@@ -7,6 +7,9 @@ SummitTV Lab 0.3.1   |   Windows 11 test kit
    Choose Ultra. The app restarts. Open Device and rendering in the same
    menu and take a screenshot. The display, app, controls and decoded
    opening photo should each read 3840 x 2160 for a native Ultra test.
+   On our API 30 x86 emulator, Android kept a 1920 x 1080 app window.
+   In that case look for Ultra -> Balanced, 1920 x 1080 controls and
+   a 3840 x 2160 photo surface. Use a 4K selects photo for this check.
 5. In Settings > Photo collection choose 4K selects. Try Next scene, rapid
    navigation, Idle view and waking with an arrow. Then try Balanced and
    Performance. Keep the same emulator when comparing performance.
@@ -20,8 +23,10 @@ What the launcher does
   to the running SummitTV_4K. If setup times out, let it finish booting
   before rerunning. Keep the included files together.
   If Android applies a smaller override to the new 4K profile, the helper
-  requests a reset to its original size and density. It prints the effective
-  size afterward. The app window can still be smaller on some system images.
+  requests the profile's original size. It uses 640 dpi for a 4K window
+  or 320 dpi for a 1080p window to match the original TV test's layout.
+  It prints the effective size afterward. The app window can still be
+  smaller on some system images.
   The included APK can also update the earlier Lab preview on the 1080p
   emulator. Install it there manually if you want to compare both displays.
 

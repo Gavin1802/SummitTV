@@ -156,7 +156,15 @@ try {
             Start-Sleep -Seconds 2
             $size = Get-SummitMetrics 'size'
         }
-        if ($size.Effective -eq '3840x2160' -and $density.Effective -ne $density.Physical) {
+        # The TV image may cap the UI at 1080p and halve the existing density on reset.
+        $density = Get-SummitMetrics 'density'
+        if ($size.Effective -eq '1920x1080' -and $density.Effective -ne '320') {
+            Assert-SummitTarget
+            Write-Host 'Matching the 1080p app window to the baseline TV density on SummitTV_4K.'
+            & $adb -s $serial shell wm density 320
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'The image declined the 1080p density change.' }
+            Start-Sleep -Seconds 2
+        } elseif ($size.Effective -eq '3840x2160' -and $density.Effective -ne $density.Physical) {
             Assert-SummitTarget
             & $adb -s $serial shell wm density reset
             if ($LASTEXITCODE -ne 0) { Write-Warning 'The TV system image declined the density reset.' }
